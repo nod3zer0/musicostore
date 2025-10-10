@@ -1,4 +1,6 @@
+using BusinessLayer.Services.Products;
 using DataAccessLayer.Data;
+using Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using MusicoStore.Middleware;
@@ -64,16 +66,29 @@ builder.Services.AddDbContextFactory<MusicoStoreDBContext>(options =>
 
 });
 
+
+builder.Services.AddScoped<IUnitOfWork>(provider =>
+{
+    var imagesFolderPath = builder.Configuration["ImagesFolderPath"] ?? string.Empty;
+    return new UnitOfWork(imagesFolderPath);
+});
+
+builder.Services.AddScoped<IProductService, ProductService>();
+
 var app = builder.Build();
 
-// Ensure the database is created, delete after init phase
-using (var scope = app.Services.CreateScope())
-{
-    var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<MusicoStoreDBContext>>();
-    await using var db = await factory.CreateDbContextAsync();
 
-    await db.Database.MigrateAsync();
+if (builder.Configuration.GetValue<bool>("ApplyMigrationsOnStartup", false))
+{
+    using (var scope = app.Services.CreateScope())
+    {
+        var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<MusicoStoreDBContext>>();
+        await using var db = await factory.CreateDbContextAsync();
+
+        await db.Database.MigrateAsync();
+    }
 }
+
 
 if (app.Environment.IsDevelopment())
 {

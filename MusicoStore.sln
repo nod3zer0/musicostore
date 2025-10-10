@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.14.36511.14 d17.14
+VisualStudioVersion = 17.14.36511.14
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MusicoStore", "WebAPI\MusicoStore.csproj", "{936F6E48-5546-492E-AB6B-47D14C0BF6B6}"
 EndProject
@@ -12,6 +12,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DAL.MSSQL.Migrations", "DAL.MSSQL.Migrations\DAL.MSSQL.Migrations.csproj", "{5F2F7540-223D-4985-BF20-BFDAAC48BDB5}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Infrastructure", "Infrastructure\Infrastructure.csproj", "{FCD99F1D-1447-4174-AC97-FC19EA7038DD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BusinessLayer", "BusinessLayer\BusinessLayer.csproj", "{3A99AA52-E960-4BD7-9DF3-B233102771D4}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -39,6 +41,10 @@ Global
 		{FCD99F1D-1447-4174-AC97-FC19EA7038DD}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{FCD99F1D-1447-4174-AC97-FC19EA7038DD}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{FCD99F1D-1447-4174-AC97-FC19EA7038DD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3A99AA52-E960-4BD7-9DF3-B233102771D4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3A99AA52-E960-4BD7-9DF3-B233102771D4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3A99AA52-E960-4BD7-9DF3-B233102771D4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3A99AA52-E960-4BD7-9DF3-B233102771D4}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
