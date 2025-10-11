@@ -72,6 +72,161 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.ToTable("Addresses");
                 });
 
+            modelBuilder.Entity("DataAccessLayer.Models.Category", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ParentCategoryID")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentCategoryID");
+
+                    b.ToTable("Categories");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8010),
+                            Description = "String instruments",
+                            IsActive = true,
+                            Name = "Guitars"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8010),
+                            Description = "Electric string instruments",
+                            IsActive = true,
+                            Name = "Electric Guitars",
+                            ParentCategoryID = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8020),
+                            Description = "Acoustic string instruments",
+                            IsActive = true,
+                            Name = "Acoustic Guitars",
+                            ParentCategoryID = 1
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8020),
+                            Description = "Keyboard instruments",
+                            IsActive = true,
+                            Name = "Keyboards"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8020),
+                            Description = "Acoustic keyboard instruments",
+                            IsActive = true,
+                            Name = "Pianos",
+                            ParentCategoryID = 4
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8030),
+                            Description = "Electronic keyboard instruments",
+                            IsActive = true,
+                            Name = "Synthesizers",
+                            ParentCategoryID = 4
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8030),
+                            Description = "Percussion instruments",
+                            IsActive = true,
+                            Name = "Drums"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8040),
+                            Description = "Musical instrument accessories",
+                            IsActive = true,
+                            Name = "Accessories"
+                        });
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.Address", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HouseNumber")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PostCode")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Street")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("Addresses");
+                });
+
             modelBuilder.Entity("DataAccessLayer.Models.Manufacturer", b =>
                 {
                     b.Property<int>("Id")
@@ -108,6 +263,141 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Manufacturers");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Country = "USA",
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(7900),
+                            Description = "American guitar manufacturer",
+                            Established = new DateTime(1946, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Fender"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Country = "USA",
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(7900),
+                            Description = "Iconic American guitar brand",
+                            Established = new DateTime(1902, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Gibson"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Country = "Japan",
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(7910),
+                            Description = "Japanese musical instrument manufacturer",
+                            Established = new DateTime(1887, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Yamaha"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Country = "Japan",
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(7910),
+                            Description = "Electronic musical instrument manufacturer",
+                            Established = new DateTime(1972, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Roland"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Country = "USA",
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(7920),
+                            Description = "Premium piano manufacturer",
+                            Established = new DateTime(1853, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Steinway & Sons"
+                        });
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.Order", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AddressId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("OrderDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TotalAmount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AddressId");
+
+                    b.ToTable("Orders");
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.OrderItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("PriceAtPurchase")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("OrderItems");
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.Order", b =>
@@ -236,6 +526,399 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.HasIndex("ManufacturerId");
 
                     b.ToTable("Products");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8060),
+                            Description = "Classic electric guitar",
+                            IsActive = true,
+                            ManufacturerId = 1,
+                            Name = "Fender Stratocaster",
+                            Price = 1299.99m,
+                            Stock = 15
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8070),
+                            Description = "Legendary electric guitar",
+                            IsActive = true,
+                            ManufacturerId = 2,
+                            Name = "Gibson Les Paul",
+                            Price = 2499.99m,
+                            Stock = 8
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8070),
+                            Description = "Acoustic guitar for beginners",
+                            IsActive = true,
+                            ManufacturerId = 3,
+                            Name = "Yamaha FG800",
+                            Price = 199.99m,
+                            Stock = 25
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8080),
+                            Description = "Versatile electric guitar",
+                            IsActive = true,
+                            ManufacturerId = 1,
+                            Name = "Fender Telecaster",
+                            Price = 1099.99m,
+                            Stock = 12
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8080),
+                            Description = "Digital piano with weighted keys",
+                            IsActive = true,
+                            ManufacturerId = 4,
+                            Name = "Roland FP-30X",
+                            Price = 699.99m,
+                            Stock = 10
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8080),
+                            Description = "Portable digital piano",
+                            IsActive = true,
+                            ManufacturerId = 3,
+                            Name = "Yamaha P-125",
+                            Price = 649.99m,
+                            Stock = 14
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8090),
+                            Description = "88-key synthesizer",
+                            IsActive = true,
+                            ManufacturerId = 4,
+                            Name = "Roland JUNO-DS88",
+                            Price = 999.99m,
+                            Stock = 6
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8090),
+                            Description = "Concert grand piano",
+                            IsActive = true,
+                            ManufacturerId = 5,
+                            Name = "Steinway Model D",
+                            Price = 175000.00m,
+                            Stock = 2
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8100),
+                            Description = "Versatile electric guitar",
+                            IsActive = true,
+                            ManufacturerId = 3,
+                            Name = "Yamaha Pacifica 112V",
+                            Price = 299.99m,
+                            Stock = 20
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8100),
+                            Description = "Rock electric guitar",
+                            IsActive = true,
+                            ManufacturerId = 2,
+                            Name = "Gibson SG Standard",
+                            Price = 1799.99m,
+                            Stock = 7
+                        });
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.ProductCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CategoryID")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ProductID")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryID");
+
+                    b.HasIndex("ProductID");
+
+                    b.ToTable("ProductCategories");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CategoryID = 2,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8130),
+                            IsActive = true,
+                            ProductID = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CategoryID = 1,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8130),
+                            IsActive = true,
+                            ProductID = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CategoryID = 2,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8130),
+                            IsActive = true,
+                            ProductID = 2
+                        },
+                        new
+                        {
+                            Id = 4,
+                            CategoryID = 1,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8140),
+                            IsActive = true,
+                            ProductID = 2
+                        },
+                        new
+                        {
+                            Id = 5,
+                            CategoryID = 3,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8140),
+                            IsActive = true,
+                            ProductID = 3
+                        },
+                        new
+                        {
+                            Id = 6,
+                            CategoryID = 1,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8140),
+                            IsActive = true,
+                            ProductID = 3
+                        },
+                        new
+                        {
+                            Id = 7,
+                            CategoryID = 2,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8150),
+                            IsActive = true,
+                            ProductID = 4
+                        },
+                        new
+                        {
+                            Id = 8,
+                            CategoryID = 1,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8150),
+                            IsActive = true,
+                            ProductID = 4
+                        },
+                        new
+                        {
+                            Id = 9,
+                            CategoryID = 5,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8150),
+                            IsActive = true,
+                            ProductID = 5
+                        },
+                        new
+                        {
+                            Id = 10,
+                            CategoryID = 4,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8160),
+                            IsActive = true,
+                            ProductID = 5
+                        },
+                        new
+                        {
+                            Id = 11,
+                            CategoryID = 5,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8160),
+                            IsActive = true,
+                            ProductID = 6
+                        },
+                        new
+                        {
+                            Id = 12,
+                            CategoryID = 4,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8170),
+                            IsActive = true,
+                            ProductID = 6
+                        },
+                        new
+                        {
+                            Id = 13,
+                            CategoryID = 6,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8170),
+                            IsActive = true,
+                            ProductID = 7
+                        },
+                        new
+                        {
+                            Id = 14,
+                            CategoryID = 4,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8170),
+                            IsActive = true,
+                            ProductID = 7
+                        },
+                        new
+                        {
+                            Id = 15,
+                            CategoryID = 5,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8180),
+                            IsActive = true,
+                            ProductID = 8
+                        },
+                        new
+                        {
+                            Id = 16,
+                            CategoryID = 4,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8180),
+                            IsActive = true,
+                            ProductID = 8
+                        },
+                        new
+                        {
+                            Id = 17,
+                            CategoryID = 2,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8180),
+                            IsActive = true,
+                            ProductID = 9
+                        },
+                        new
+                        {
+                            Id = 18,
+                            CategoryID = 1,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8190),
+                            IsActive = true,
+                            ProductID = 9
+                        },
+                        new
+                        {
+                            Id = 19,
+                            CategoryID = 2,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8190),
+                            IsActive = true,
+                            ProductID = 10
+                        },
+                        new
+                        {
+                            Id = 20,
+                            CategoryID = 1,
+                            Created = new DateTime(2025, 10, 9, 21, 9, 51, 80, DateTimeKind.Local).AddTicks(8190),
+                            IsActive = true,
+                            ProductID = 10
+                        });
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.User", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FirstName")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LastName")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.Address", b =>
+                {
+                    b.HasOne("DataAccessLayer.Models.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.Category", b =>
+                {
+                    b.HasOne("DataAccessLayer.Models.Category", "ParentCategory")
+                        .WithMany("SubCategories")
+                        .HasForeignKey("ParentCategoryID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ParentCategory");
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.Order", b =>
+                {
+                    b.HasOne("DataAccessLayer.Models.Address", "Address")
+                        .WithMany()
+                        .HasForeignKey("AddressId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Address");
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.OrderItem", b =>
+                {
+                    b.HasOne("DataAccessLayer.Models.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DataAccessLayer.Models.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.Address", b =>
@@ -290,9 +973,40 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.Navigation("Manufacturer");
                 });
 
+            modelBuilder.Entity("DataAccessLayer.Models.ProductCategory", b =>
+                {
+                    b.HasOne("DataAccessLayer.Models.Category", "Category")
+                        .WithMany("ProductCategories")
+                        .HasForeignKey("CategoryID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DataAccessLayer.Models.Product", "Product")
+                        .WithMany("ProductCategories")
+                        .HasForeignKey("ProductID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.Category", b =>
+                {
+                    b.Navigation("ProductCategories");
+
+                    b.Navigation("SubCategories");
+                });
+
             modelBuilder.Entity("DataAccessLayer.Models.Manufacturer", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.Product", b =>
+                {
+                    b.Navigation("ProductCategories");
                 });
 #pragma warning restore 612, 618
         }
