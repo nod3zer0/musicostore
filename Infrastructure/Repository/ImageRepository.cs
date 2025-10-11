@@ -49,6 +49,11 @@ namespace Infrastructure.Repository
             _buffer.Clear();
         }
 
+        public void DiscardChanges()
+        {
+            _buffer.Clear();
+        }
+
         private int GetImageIdFromFilePath(string filePath)
         {
             string fileName = Path.GetFileNameWithoutExtension(filePath);

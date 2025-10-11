@@ -2,6 +2,7 @@ using BusinessLayer.Services.Products;
 using DataAccessLayer.Data;
 using Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.OpenApi.Models;
 using MusicoStore.Middleware;
 
@@ -56,7 +57,7 @@ builder.Services.AddDbContextFactory<MusicoStoreDBContext>(options =>
     }
     else if (dbProvider == "MSSQL")
     {
-        // TODO: Implement MSSQL
+        // TODO: Implement MSSQL is needed
         ;
     }
 
@@ -66,12 +67,16 @@ builder.Services.AddDbContextFactory<MusicoStoreDBContext>(options =>
 
 });
 
+// change application setting ImagesFolderPath or set environment variable ImagesFolderPath
+var imagesFolderPath = builder.Configuration["ImagesFolderPath"] ?? string.Empty;
 
 builder.Services.AddScoped<IUnitOfWork>(provider =>
 {
-    var imagesFolderPath = builder.Configuration["ImagesFolderPath"] ?? string.Empty;
     return new UnitOfWork(imagesFolderPath);
 });
+
+Directory.CreateDirectory(imagesFolderPath);
+
 
 builder.Services.AddScoped<IProductService, ProductService>();
 
@@ -95,6 +100,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(imagesFolderPath),
+    RequestPath = "/files"
+});
 
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<TokenAuthenticationMiddleware>();
