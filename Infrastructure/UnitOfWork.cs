@@ -27,7 +27,7 @@ namespace Infrastructure
 
         public void Rollback()
         {
-            
+            _imageRepository?.DiscardChanges();
         }
     }
 

@@ -1,6 +1,7 @@
 ﻿using BusinessLayer.DTOs.Product;
 using DataAccessLayer.Data;
 using Infrastructure;
+using Infrastructure.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -10,13 +11,13 @@ namespace BusinessLayer.Services.Products
     public class ProductService : IProductService
     {
         private readonly MusicoStoreDBContext _db;
-        private readonly IUnitOfWork _uof;
+        private readonly IUnitOfWork _uow;
         private readonly ILogger<ProductService> _logger;
 
-        public ProductService(MusicoStoreDBContext db, IUnitOfWork uof, ILogger<ProductService> logger)
+        public ProductService(MusicoStoreDBContext db, IUnitOfWork uow, ILogger<ProductService> logger)
         {
             _db = db;
-            _uof = uof;
+            _uow = uow;
             _logger = logger;
         }
 
@@ -128,10 +129,37 @@ namespace BusinessLayer.Services.Products
         {
             if (file == null || file.Length == 0) return string.Empty;
 
-            /*
-             ** TODO uof **
-             */
-            return $"/files/products/TODOOOOO";
+            try
+            {
+                using var ms = new MemoryStream();
+                await file.CopyToAsync(ms, ct);
+
+                var ext = Path.GetExtension(file.FileName);
+                
+                if (string.IsNullOrWhiteSpace(ext))
+                {
+                    ext = ".jpg";
+                }
+
+                var image = new Image
+                {
+                    Data = ms.ToArray(),
+                    FilePath = Guid.NewGuid().ToString() + ext
+                };
+
+                _uow.ImageRepository.Add(image);
+                _uow.Commit();
+
+                var fileName = Path.GetFileName(image.FilePath);
+
+                return $"/files/{fileName}";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to save image file");
+                _uow.Rollback();
+                return string.Empty;
+            }
         }
 
         private void TryDeleteExistingFile(string? url)
@@ -140,13 +168,43 @@ namespace BusinessLayer.Services.Products
 
             try
             {
-                /*
-                 ** TODO uof **
-                 */
+                var id = TryParseImageIdFromUrl(url);
+                if (id is null)
+                {
+                    _logger.LogWarning("Could not parse image id from url: {Url}", url);
+                    return;
+                }
+
+                var img = _uow.ImageRepository.GetById(id.Value);
+                if (img is null)
+                {
+                    _logger.LogInformation("Image with id {Id} not found for deletion (url: {Url})", id, url);
+                    return;
+                }
+
+                _uow.ImageRepository.Delete(img);
+                _uow.Commit();
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to delete existing image file: {Url}", url);
+                _uow.Rollback();
+            }
+        }
+
+        private static int? TryParseImageIdFromUrl(string url)
+        {
+            try
+            {
+                var fileName = Path.GetFileName(url);
+                if (string.IsNullOrWhiteSpace(fileName)) return null;
+
+                var nameNoExt = Path.GetFileNameWithoutExtension(fileName);
+                return int.TryParse(nameNoExt, out var id) ? id : (int?)null;
+            }
+            catch
+            {
+                return null;
             }
         }
     }
