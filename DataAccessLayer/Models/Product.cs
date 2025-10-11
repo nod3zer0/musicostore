@@ -22,5 +22,7 @@ namespace DataAccessLayer.Models
 
         [ForeignKey(nameof(ManufacturerId))]
         public virtual Manufacturer? Manufacturer { get; set; }
+
+        public virtual ICollection<ProductCategory>? ProductCategories { get; set; }
     }
 }
