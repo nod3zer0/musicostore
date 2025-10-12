@@ -68,7 +68,13 @@ builder.Services.AddDbContextFactory<MusicoStoreDBContext>(options =>
 });
 
 // change application setting ImagesFolderPath or set environment variable ImagesFolderPath
-var imagesFolderPath = builder.Configuration["ImagesFolderPath"] ?? string.Empty;
+var imagesFolderPath = builder.Configuration["ImagesFolderPath"] ?? "./Blobs/Images";
+
+// Convert to absolute path if it's relative
+if (!Path.IsPathRooted(imagesFolderPath))
+{
+    imagesFolderPath = Path.GetFullPath(imagesFolderPath);
+}
 
 builder.Services.AddScoped<IUnitOfWork>(provider =>
 {

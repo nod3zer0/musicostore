@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace DAL.SQLite.Migrations.Migrations
 {
     [DbContext(typeof(MusicoStoreDBContext))]
-    [Migration("20251009200110_Initial-Migration")]
+    [Migration("20251011225715_InitialMigration")]
     partial class InitialMigration
     {
         /// <inheritdoc />
@@ -49,9 +49,6 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("OrderId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<int>("PostCode")
                         .HasColumnType("INTEGER");
 
@@ -70,9 +67,79 @@ namespace DAL.SQLite.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OrderId");
-
                     b.ToTable("Addresses");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 10,
+                            Active = false,
+                            City = "Beverly Hills",
+                            Created = new DateTime(2025, 9, 11, 10, 0, 0, 0, DateTimeKind.Local),
+                            HouseNumber = "123",
+                            IsActive = true,
+                            PostCode = 90210,
+                            State = "California",
+                            Street = "Rodeo Drive"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Active = false,
+                            City = "New York",
+                            Created = new DateTime(2025, 9, 16, 10, 0, 0, 0, DateTimeKind.Local),
+                            HouseNumber = "456",
+                            IsActive = true,
+                            PostCode = 10001,
+                            State = "New York",
+                            Street = "Broadway"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Active = false,
+                            City = "Dallas",
+                            Created = new DateTime(2025, 9, 21, 10, 0, 0, 0, DateTimeKind.Local),
+                            HouseNumber = "789",
+                            IsActive = true,
+                            PostCode = 75201,
+                            State = "Texas",
+                            Street = "Main Street"
+                        });
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.Category", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ParentCategoryID")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentCategoryID");
+
+                    b.ToTable("Categories");
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.Manufacturer", b =>
@@ -158,6 +225,47 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.HasIndex("AddressId");
 
                     b.ToTable("Orders");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 10,
+                            AddressId = 10,
+                            Created = new DateTime(2025, 10, 1, 10, 0, 0, 0, DateTimeKind.Local),
+                            CreatedAt = new DateTime(2025, 10, 1, 10, 0, 0, 0, DateTimeKind.Local),
+                            IsActive = true,
+                            OrderDate = new DateTime(2025, 10, 1, 10, 0, 0, 0, DateTimeKind.Local),
+                            State = "California",
+                            Status = "Completed",
+                            TotalAmount = 69999,
+                            UpdatedAt = new DateTime(2025, 10, 3, 10, 0, 0, 0, DateTimeKind.Local)
+                        },
+                        new
+                        {
+                            Id = 11,
+                            AddressId = 11,
+                            Created = new DateTime(2025, 10, 6, 10, 0, 0, 0, DateTimeKind.Local),
+                            CreatedAt = new DateTime(2025, 10, 6, 10, 0, 0, 0, DateTimeKind.Local),
+                            IsActive = true,
+                            OrderDate = new DateTime(2025, 10, 6, 10, 0, 0, 0, DateTimeKind.Local),
+                            State = "New York",
+                            Status = "Processing",
+                            TotalAmount = 139998,
+                            UpdatedAt = new DateTime(2025, 10, 8, 10, 0, 0, 0, DateTimeKind.Local)
+                        },
+                        new
+                        {
+                            Id = 12,
+                            AddressId = 12,
+                            Created = new DateTime(2025, 10, 9, 10, 0, 0, 0, DateTimeKind.Local),
+                            CreatedAt = new DateTime(2025, 10, 9, 10, 0, 0, 0, DateTimeKind.Local),
+                            IsActive = true,
+                            OrderDate = new DateTime(2025, 10, 9, 10, 0, 0, 0, DateTimeKind.Local),
+                            State = "Texas",
+                            Status = "Pending",
+                            TotalAmount = 69999,
+                            UpdatedAt = new DateTime(2025, 10, 10, 10, 0, 0, 0, DateTimeKind.Local)
+                        });
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.OrderItem", b =>
@@ -241,15 +349,82 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.ToTable("Products");
                 });
 
-            modelBuilder.Entity("DataAccessLayer.Models.Address", b =>
+            modelBuilder.Entity("DataAccessLayer.Models.ProductCategory", b =>
                 {
-                    b.HasOne("DataAccessLayer.Models.Order", "Order")
-                        .WithMany()
-                        .HasForeignKey("OrderId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
 
-                    b.Navigation("Order");
+                    b.Property<int>("CategoryID")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ProductID")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryID");
+
+                    b.HasIndex("ProductID");
+
+                    b.ToTable("ProductCategories");
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.User", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FirstName")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LastName")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.Category", b =>
+                {
+                    b.HasOne("DataAccessLayer.Models.Category", "ParentCategory")
+                        .WithMany("SubCategories")
+                        .HasForeignKey("ParentCategoryID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ParentCategory");
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.Order", b =>
@@ -293,9 +468,40 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.Navigation("Manufacturer");
                 });
 
+            modelBuilder.Entity("DataAccessLayer.Models.ProductCategory", b =>
+                {
+                    b.HasOne("DataAccessLayer.Models.Category", "Category")
+                        .WithMany("ProductCategories")
+                        .HasForeignKey("CategoryID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DataAccessLayer.Models.Product", "Product")
+                        .WithMany("ProductCategories")
+                        .HasForeignKey("ProductID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.Category", b =>
+                {
+                    b.Navigation("ProductCategories");
+
+                    b.Navigation("SubCategories");
+                });
+
             modelBuilder.Entity("DataAccessLayer.Models.Manufacturer", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.Product", b =>
+                {
+                    b.Navigation("ProductCategories");
                 });
 #pragma warning restore 612, 618
         }
