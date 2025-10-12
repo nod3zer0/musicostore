@@ -148,6 +148,18 @@ namespace MusicoStore.Controllers
                 return BadRequest(ModelState);
             }
 
+            // Validate parent category exists if provided
+            if (request.ParentCategoryID.HasValue)
+            {
+                var parentExists = await _dbContext.Categories
+                    .AnyAsync(c => c.Id == request.ParentCategoryID.Value && c.IsActive);
+
+                if (!parentExists)
+                {
+                    return BadRequest($"Parent category with id {request.ParentCategoryID.Value} does not exist or is not active");
+                }
+            }
+
             var category = new Category
             {
                 Name = request.Name,
@@ -175,6 +187,24 @@ namespace MusicoStore.Controllers
             if (category == null)
             {
                 return NotFound($"Category with id {id} not found");
+            }
+
+            // Validate parent category exists if provided
+            if (request.ParentCategoryID.HasValue)
+            {
+                // Don't allow a category to be its own parent
+                if (request.ParentCategoryID.Value == id)
+                {
+                    return BadRequest("A category cannot be its own parent");
+                }
+
+                var parentExists = await _dbContext.Categories
+                    .AnyAsync(c => c.Id == request.ParentCategoryID.Value && c.IsActive);
+
+                if (!parentExists)
+                {
+                    return BadRequest($"Parent category with id {request.ParentCategoryID.Value} does not exist or is not active");
+                }
             }
 
             category.Name = request.Name;
