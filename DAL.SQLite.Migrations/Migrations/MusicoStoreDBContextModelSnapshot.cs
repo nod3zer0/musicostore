@@ -70,6 +70,44 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Addresses");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 10,
+                            Active = false,
+                            City = "Beverly Hills",
+                            Created = new DateTime(2025, 9, 11, 10, 0, 0, 0, DateTimeKind.Local),
+                            HouseNumber = "123",
+                            IsActive = true,
+                            PostCode = 90210,
+                            State = "California",
+                            Street = "Rodeo Drive"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Active = false,
+                            City = "New York",
+                            Created = new DateTime(2025, 9, 16, 10, 0, 0, 0, DateTimeKind.Local),
+                            HouseNumber = "456",
+                            IsActive = true,
+                            PostCode = 10001,
+                            State = "New York",
+                            Street = "Broadway"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Active = false,
+                            City = "Dallas",
+                            Created = new DateTime(2025, 9, 21, 10, 0, 0, 0, DateTimeKind.Local),
+                            HouseNumber = "789",
+                            IsActive = true,
+                            PostCode = 75201,
+                            State = "Texas",
+                            Street = "Main Street"
+                        });
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.Category", b =>
@@ -316,6 +354,47 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Orders");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 10,
+                            AddressId = 10,
+                            Created = new DateTime(2025, 10, 1, 10, 0, 0, 0, DateTimeKind.Local),
+                            CreatedAt = new DateTime(2025, 10, 1, 10, 0, 0, 0, DateTimeKind.Local),
+                            IsActive = true,
+                            OrderDate = new DateTime(2025, 10, 1, 10, 0, 0, 0, DateTimeKind.Local),
+                            State = "California",
+                            Status = "Completed",
+                            TotalAmount = 69999,
+                            UpdatedAt = new DateTime(2025, 10, 3, 10, 0, 0, 0, DateTimeKind.Local)
+                        },
+                        new
+                        {
+                            Id = 11,
+                            AddressId = 11,
+                            Created = new DateTime(2025, 10, 6, 10, 0, 0, 0, DateTimeKind.Local),
+                            CreatedAt = new DateTime(2025, 10, 6, 10, 0, 0, 0, DateTimeKind.Local),
+                            IsActive = true,
+                            OrderDate = new DateTime(2025, 10, 6, 10, 0, 0, 0, DateTimeKind.Local),
+                            State = "New York",
+                            Status = "Processing",
+                            TotalAmount = 139998,
+                            UpdatedAt = new DateTime(2025, 10, 8, 10, 0, 0, 0, DateTimeKind.Local)
+                        },
+                        new
+                        {
+                            Id = 12,
+                            AddressId = 12,
+                            Created = new DateTime(2025, 10, 9, 10, 0, 0, 0, DateTimeKind.Local),
+                            CreatedAt = new DateTime(2025, 10, 9, 10, 0, 0, 0, DateTimeKind.Local),
+                            IsActive = true,
+                            OrderDate = new DateTime(2025, 10, 9, 10, 0, 0, 0, DateTimeKind.Local),
+                            State = "Texas",
+                            Status = "Pending",
+                            TotalAmount = 69999,
+                            UpdatedAt = new DateTime(2025, 10, 10, 10, 0, 0, 0, DateTimeKind.Local)
+                        });
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.OrderItem", b =>
@@ -352,6 +431,38 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.HasIndex("ProductId");
 
                     b.ToTable("OrderItems");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 10,
+                            Created = new DateTime(2025, 10, 1, 10, 0, 0, 0, DateTimeKind.Local),
+                            IsActive = true,
+                            OrderId = 10,
+                            PriceAtPurchase = 699.99m,
+                            ProductId = 1,
+                            Quantity = 1
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Created = new DateTime(2025, 10, 6, 10, 0, 0, 0, DateTimeKind.Local),
+                            IsActive = true,
+                            OrderId = 11,
+                            PriceAtPurchase = 699.99m,
+                            ProductId = 1,
+                            Quantity = 2
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Created = new DateTime(2025, 10, 9, 10, 0, 0, 0, DateTimeKind.Local),
+                            IsActive = true,
+                            OrderId = 12,
+                            PriceAtPurchase = 699.99m,
+                            ProductId = 1,
+                            Quantity = 1
+                        });
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.Product", b =>
@@ -748,6 +859,58 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "john.doe@example.com",
+                            FirstName = "John",
+                            IsActive = true,
+                            LastName = "Doe",
+                            Username = "john_doe"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "jane.smith@example.com",
+                            FirstName = "Jane",
+                            IsActive = true,
+                            LastName = "Smith",
+                            Username = "jane_smith"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "bob.wilson@example.com",
+                            FirstName = "Bob",
+                            IsActive = true,
+                            LastName = "Wilson",
+                            Username = "bob_wilson"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "alice.brown@example.com",
+                            FirstName = "Alice",
+                            IsActive = true,
+                            LastName = "Brown",
+                            Username = "alice_brown"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "charlie.davis@example.com",
+                            FirstName = "Charlie",
+                            IsActive = true,
+                            LastName = "Davis",
+                            Username = "charlie_davis"
+                        });
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.Address", b =>
