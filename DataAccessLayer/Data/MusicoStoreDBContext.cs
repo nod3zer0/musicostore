@@ -32,6 +32,7 @@ namespace DataAccessLayer.Data
             }
 
             // Apply entity configurations (including seed data)
+            modelBuilder.ApplyConfiguration(new UserConfiguration());
             modelBuilder.ApplyConfiguration(new AddressConfiguration());
             modelBuilder.ApplyConfiguration(new ManufacturerConfiguration());
             modelBuilder.ApplyConfiguration(new ProductConfiguration());

@@ -859,6 +859,58 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "john.doe@example.com",
+                            FirstName = "John",
+                            IsActive = true,
+                            LastName = "Doe",
+                            Username = "john_doe"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "jane.smith@example.com",
+                            FirstName = "Jane",
+                            IsActive = true,
+                            LastName = "Smith",
+                            Username = "jane_smith"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "bob.wilson@example.com",
+                            FirstName = "Bob",
+                            IsActive = true,
+                            LastName = "Wilson",
+                            Username = "bob_wilson"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "alice.brown@example.com",
+                            FirstName = "Alice",
+                            IsActive = true,
+                            LastName = "Brown",
+                            Username = "alice_brown"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "charlie.davis@example.com",
+                            FirstName = "Charlie",
+                            IsActive = true,
+                            LastName = "Davis",
+                            Username = "charlie_davis"
+                        });
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.Address", b =>
