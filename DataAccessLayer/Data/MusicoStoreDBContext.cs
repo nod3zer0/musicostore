@@ -1,4 +1,5 @@
 ﻿using DataAccessLayer.Models;
+using DataAccessLayer.Configurations;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -30,11 +31,21 @@ namespace DataAccessLayer.Data
                 relationship.DeleteBehavior = DeleteBehavior.Restrict;
             }
 
+            // Apply entity configurations (including seed data)
+            // Note: Seed data configurations temporarily removed due to build issues
+            // modelBuilder.ApplyConfiguration(new AddressConfiguration());
+            // modelBuilder.ApplyConfiguration(new OrderConfiguration());
+            // Note: OrderItem configuration removed - depends on Product seed data
+            // Note: Product/Manufacturer configurations will be added by colleague
+
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<Product>()
-                .Property(p => p.Price)
-                .HasPrecision(18, 2);
+            // Configure User-Address relationship (optional, since UserId is nullable)
+            modelBuilder.Entity<Address>()
+                .HasOne(a => a.User)
+                .WithMany(u => u.Addresses)
+                .HasForeignKey(a => a.UserId)
+                .OnDelete(DeleteBehavior.SetNull);
         }
     }
 }

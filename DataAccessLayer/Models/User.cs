@@ -12,12 +12,12 @@ namespace DataAccessLayer.Models
     {
         [Required]
         [MaxLength(255)]
-        public string Username { get; set; }
+        public required string Username { get; set; }
 
         [Required]
         [MaxLength(255)]
         [EmailAddress]
-        public string Email { get; set; }
+        public required string Email { get; set; }
 
         [MaxLength(255)]
         public string? FirstName { get; set; }
@@ -25,7 +25,8 @@ namespace DataAccessLayer.Models
         [MaxLength(255)]
         public string? LastName { get; set; }
 
-        // TODO: Add AddressID and navigation property when Address entity is created
-        // TODO: Add Orders navigation property when Order entity is created
+        // Navigation properties
+        public virtual ICollection<Address> Addresses { get; set; } = [];
+        public virtual ICollection<Order> Orders { get; set; } = [];
     }
 }

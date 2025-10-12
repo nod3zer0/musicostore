@@ -22,13 +22,12 @@ namespace DataAccessLayer.Models
         [MinLength(1)] [MaxLength(255)] public required string Street { get; set; }
 
         [MinLength(1)] [MaxLength(255)] public required string HouseNumber { get; set; }
-        // TODO: uncoment when User exists
-        // public int UserId { get; set; }
-        //
-        // [ForeignKey(nameof(UserId))] public virtual User? User { get; set; }
-        public int OrderId { get; set; }
 
-        [ForeignKey(nameof(OrderId))] public virtual Order? Order { get; set; }
+        public int? UserId { get; set; }
+
+        [ForeignKey(nameof(UserId))] public virtual User? User { get; set; }
+
+
 
     }
 }

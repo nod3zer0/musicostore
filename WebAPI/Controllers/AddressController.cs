@@ -21,7 +21,6 @@ namespace MusicoStore.Controllers
         public async Task<IActionResult> GetAllAddresses()
         {
             var addresses = await _dbContext.Addresses
-                .Include(a => a.Order)
                 .AsNoTracking()
                 .Select(a => new
                 {
@@ -31,13 +30,6 @@ namespace MusicoStore.Controllers
                     a.City,
                     a.Street,
                     a.HouseNumber,
-                    a.OrderId,
-                    Order = a.Order != null ? new
-                    {
-                        a.Order.Id,
-                        a.Order.OrderDate,
-                        a.Order.Status
-                    } : null,
                     a.Created,
                     a.Updated,
                     a.IsActive
@@ -51,7 +43,6 @@ namespace MusicoStore.Controllers
         public async Task<IActionResult> GetAddressById(int id)
         {
             var address = await _dbContext.Addresses
-                .Include(a => a.Order)
                 .AsNoTracking()
                 .Where(a => a.Id == id)
                 .Select(a => new
@@ -62,13 +53,6 @@ namespace MusicoStore.Controllers
                     a.City,
                     a.Street,
                     a.HouseNumber,
-                    a.OrderId,
-                    Order = a.Order != null ? new
-                    {
-                        a.Order.Id,
-                        a.Order.OrderDate,
-                        a.Order.Status
-                    } : null,
                     a.Created,
                     a.Updated,
                     a.IsActive
@@ -97,7 +81,6 @@ namespace MusicoStore.Controllers
                     a.City,
                     a.Street,
                     a.HouseNumber,
-                    a.OrderId,
                     a.Created,
                     a.Updated,
                     a.IsActive
@@ -122,7 +105,6 @@ namespace MusicoStore.Controllers
                 City = request.City,
                 Street = request.Street,
                 HouseNumber = request.HouseNumber,
-                OrderId = request.OrderId,
                 Created = DateTime.Now,
                 IsActive = true
             };
@@ -152,7 +134,6 @@ namespace MusicoStore.Controllers
             address.City = request.City;
             address.Street = request.Street;
             address.HouseNumber = request.HouseNumber;
-            address.OrderId = request.OrderId;
             address.Updated = DateTime.Now;
 
             await _dbContext.SaveChangesAsync();
@@ -184,7 +165,6 @@ namespace MusicoStore.Controllers
         public required string City { get; set; }
         public required string Street { get; set; }
         public required string HouseNumber { get; set; }
-        public int OrderId { get; set; }
     }
 
     public class UpdateAddressRequest
@@ -194,6 +174,5 @@ namespace MusicoStore.Controllers
         public required string City { get; set; }
         public required string Street { get; set; }
         public required string HouseNumber { get; set; }
-        public int OrderId { get; set; }
     }
 }
