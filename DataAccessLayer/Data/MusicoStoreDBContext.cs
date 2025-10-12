@@ -32,11 +32,10 @@ namespace DataAccessLayer.Data
             }
 
             // Apply entity configurations (including seed data)
-            // Note: Seed data configurations temporarily removed due to build issues
-            // modelBuilder.ApplyConfiguration(new AddressConfiguration());
-            // modelBuilder.ApplyConfiguration(new OrderConfiguration());
-            // Note: OrderItem configuration removed - depends on Product seed data
-            // Note: Product/Manufacturer configurations will be added by colleague
+            modelBuilder.ApplyConfiguration(new ManufacturerConfiguration());
+            modelBuilder.ApplyConfiguration(new ProductConfiguration());
+            modelBuilder.ApplyConfiguration(new CategoryConfiguration());
+            modelBuilder.ApplyConfiguration(new ProductCategoryConfiguration());
 
             base.OnModelCreating(modelBuilder);
 
