@@ -15,5 +15,6 @@ namespace BusinessLayer.DTOs.Product
         public int Stock { get; set; }
         public IFormFile? Image { get; set; }
         public int ManufacturerId { get; set; }
+        public List<int> CategoryIds { get; set; } = new();
     }
 }

@@ -104,6 +104,76 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.HasIndex("ParentCategoryID");
 
                     b.ToTable("Categories");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "String instruments",
+                            IsActive = true,
+                            Name = "Guitars"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Electric string instruments",
+                            IsActive = true,
+                            Name = "Electric Guitars",
+                            ParentCategoryID = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Acoustic string instruments",
+                            IsActive = true,
+                            Name = "Acoustic Guitars",
+                            ParentCategoryID = 1
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Keyboard instruments",
+                            IsActive = true,
+                            Name = "Keyboards"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Acoustic keyboard instruments",
+                            IsActive = true,
+                            Name = "Pianos",
+                            ParentCategoryID = 4
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Electronic keyboard instruments",
+                            IsActive = true,
+                            Name = "Synthesizers",
+                            ParentCategoryID = 4
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Percussion instruments",
+                            IsActive = true,
+                            Name = "Drums"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Musical instrument accessories",
+                            IsActive = true,
+                            Name = "Accessories"
+                        });
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.Manufacturer", b =>
@@ -142,6 +212,58 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Manufacturers");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Country = "USA",
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "American guitar manufacturer founded in 1946",
+                            IsActive = true,
+                            Name = "Fender",
+                            Website = "https://www.fender.com"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Country = "USA",
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Iconic American guitar brand founded in 1902",
+                            IsActive = true,
+                            Name = "Gibson",
+                            Website = "https://www.gibson.com"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Country = "Japan",
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Japanese musical instrument manufacturer founded in 1887",
+                            IsActive = true,
+                            Name = "Yamaha",
+                            Website = "https://www.yamaha.com"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Country = "Japan",
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Electronic musical instrument manufacturer founded in 1972",
+                            IsActive = true,
+                            Name = "Roland",
+                            Website = "https://www.roland.com"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Country = "USA",
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Premium piano manufacturer founded in 1853",
+                            IsActive = true,
+                            Name = "Steinway & Sons",
+                            Website = "https://www.steinway.com"
+                        });
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.Order", b =>
@@ -274,6 +396,128 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.HasIndex("ManufacturerId");
 
                     b.ToTable("Products");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Classic electric guitar",
+                            ImageUrl = "",
+                            IsActive = true,
+                            ManufacturerId = 1,
+                            Name = "Fender Stratocaster",
+                            Price = 1299.99m,
+                            Stock = 15
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Legendary electric guitar",
+                            ImageUrl = "",
+                            IsActive = true,
+                            ManufacturerId = 2,
+                            Name = "Gibson Les Paul",
+                            Price = 2499.99m,
+                            Stock = 8
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Acoustic guitar for beginners",
+                            ImageUrl = "",
+                            IsActive = true,
+                            ManufacturerId = 3,
+                            Name = "Yamaha FG800",
+                            Price = 199.99m,
+                            Stock = 25
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Versatile electric guitar",
+                            ImageUrl = "",
+                            IsActive = true,
+                            ManufacturerId = 1,
+                            Name = "Fender Telecaster",
+                            Price = 1099.99m,
+                            Stock = 12
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Digital piano with weighted keys",
+                            ImageUrl = "",
+                            IsActive = true,
+                            ManufacturerId = 4,
+                            Name = "Roland FP-30X",
+                            Price = 699.99m,
+                            Stock = 10
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Portable digital piano",
+                            ImageUrl = "",
+                            IsActive = true,
+                            ManufacturerId = 3,
+                            Name = "Yamaha P-125",
+                            Price = 649.99m,
+                            Stock = 14
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "88-key synthesizer",
+                            ImageUrl = "",
+                            IsActive = true,
+                            ManufacturerId = 4,
+                            Name = "Roland JUNO-DS88",
+                            Price = 999.99m,
+                            Stock = 6
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Concert grand piano",
+                            ImageUrl = "",
+                            IsActive = true,
+                            ManufacturerId = 5,
+                            Name = "Steinway Model D",
+                            Price = 175000.00m,
+                            Stock = 2
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Versatile electric guitar",
+                            ImageUrl = "",
+                            IsActive = true,
+                            ManufacturerId = 3,
+                            Name = "Yamaha Pacifica 112V",
+                            Price = 299.99m,
+                            Stock = 20
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Rock electric guitar",
+                            ImageUrl = "",
+                            IsActive = true,
+                            ManufacturerId = 2,
+                            Name = "Gibson SG Standard",
+                            Price = 1799.99m,
+                            Stock = 7
+                        });
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.ProductCategory", b =>
@@ -304,6 +548,168 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.HasIndex("ProductID");
 
                     b.ToTable("ProductCategories");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CategoryID = 2,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CategoryID = 1,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CategoryID = 2,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 2
+                        },
+                        new
+                        {
+                            Id = 4,
+                            CategoryID = 1,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 2
+                        },
+                        new
+                        {
+                            Id = 5,
+                            CategoryID = 3,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 3
+                        },
+                        new
+                        {
+                            Id = 6,
+                            CategoryID = 1,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 3
+                        },
+                        new
+                        {
+                            Id = 7,
+                            CategoryID = 2,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 4
+                        },
+                        new
+                        {
+                            Id = 8,
+                            CategoryID = 1,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 4
+                        },
+                        new
+                        {
+                            Id = 9,
+                            CategoryID = 5,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 5
+                        },
+                        new
+                        {
+                            Id = 10,
+                            CategoryID = 4,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 5
+                        },
+                        new
+                        {
+                            Id = 11,
+                            CategoryID = 5,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 6
+                        },
+                        new
+                        {
+                            Id = 12,
+                            CategoryID = 4,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 6
+                        },
+                        new
+                        {
+                            Id = 13,
+                            CategoryID = 6,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 7
+                        },
+                        new
+                        {
+                            Id = 14,
+                            CategoryID = 4,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 7
+                        },
+                        new
+                        {
+                            Id = 15,
+                            CategoryID = 5,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 8
+                        },
+                        new
+                        {
+                            Id = 16,
+                            CategoryID = 4,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 8
+                        },
+                        new
+                        {
+                            Id = 17,
+                            CategoryID = 2,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 9
+                        },
+                        new
+                        {
+                            Id = 18,
+                            CategoryID = 1,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 9
+                        },
+                        new
+                        {
+                            Id = 19,
+                            CategoryID = 2,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 10
+                        },
+                        new
+                        {
+                            Id = 20,
+                            CategoryID = 1,
+                            Created = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            ProductID = 10
+                        });
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.User", b =>

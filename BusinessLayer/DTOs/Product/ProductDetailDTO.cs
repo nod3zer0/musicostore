@@ -19,8 +19,16 @@ namespace BusinessLayer.DTOs.Product
         public string ManufacturerDescription { get; set; } = string.Empty;
         public string ManufacturerCountry { get; set; } = string.Empty;
         public string ManufacturerWebsite { get; set; } = string.Empty;
+        public List<CategoryInfo> Categories { get; set; } = new();
         public DateTime Created { get; set; }
         public DateTime? Updated { get; set; }
         public bool IsActive { get; set; }
+    }
+
+    public class CategoryInfo
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string? Description { get; set; }
     }
 }

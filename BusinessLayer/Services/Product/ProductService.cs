@@ -91,6 +91,24 @@ namespace BusinessLayer.Services.Products
             var entity = ProductMapper.FromCreateDto(dto, imageUrl);
             _db.Products.Add(entity);
             await _db.SaveChangesAsync(ct);
+
+            // Add product categories
+            if (dto.CategoryIds != null && dto.CategoryIds.Any())
+            {
+                foreach (var categoryId in dto.CategoryIds)
+                {
+                    var productCategory = new DataAccessLayer.Models.ProductCategory
+                    {
+                        ProductID = entity.Id,
+                        CategoryID = categoryId,
+                        Created = DateTime.UtcNow,
+                        IsActive = true
+                    };
+                    _db.ProductCategories.Add(productCategory);
+                }
+                await _db.SaveChangesAsync(ct);
+            }
+
             return entity.Id;
         }
 
@@ -108,6 +126,49 @@ namespace BusinessLayer.Services.Products
             }
 
             ProductMapper.ApplyUpdate(entity, dto, newImageUrl);
+
+            // Update product categories
+            if (dto.CategoryIds != null)
+            {
+                // Get existing product categories
+                var existingCategories = await _db.ProductCategories
+                    .Where(pc => pc.ProductID == id)
+                    .ToListAsync(ct);
+
+                // Soft delete categories that are no longer in the list
+                foreach (var existing in existingCategories)
+                {
+                    if (!dto.CategoryIds.Contains(existing.CategoryID))
+                    {
+                        existing.IsActive = false;
+                        existing.Updated = DateTime.UtcNow;
+                    }
+                }
+
+                // Add new categories
+                foreach (var categoryId in dto.CategoryIds)
+                {
+                    var existing = existingCategories.FirstOrDefault(pc => pc.CategoryID == categoryId);
+                    if (existing == null)
+                    {
+                        var productCategory = new DataAccessLayer.Models.ProductCategory
+                        {
+                            ProductID = id,
+                            CategoryID = categoryId,
+                            Created = DateTime.UtcNow,
+                            IsActive = true
+                        };
+                        _db.ProductCategories.Add(productCategory);
+                    }
+                    else if (!existing.IsActive)
+                    {
+                        // Reactivate if it was soft deleted
+                        existing.IsActive = true;
+                        existing.Updated = DateTime.UtcNow;
+                    }
+                }
+            }
+
             await _db.SaveChangesAsync(ct);
             return true;
         }
