@@ -14,6 +14,13 @@ namespace MusicoStore.Middleware
 
         public async Task Invoke(HttpContext context)
         {
+            // Allow public access to /files endpoint (static files)
+            if (context.Request.Path.StartsWithSegments("/files"))
+            {
+                await _next(context);
+                return;
+            }
+
             var authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
 
             if (authHeader != null && authHeader.StartsWith("Bearer "))
