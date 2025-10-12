@@ -14,6 +14,7 @@ public static class ProductMapper
         Stock = p.Stock,
         ImageUrl = p.ImageUrl,
         ManufacturerId = p.ManufacturerId,
+        CategoryIds = p.ProductCategories?.Where(pc => pc.IsActive).Select(pc => pc.CategoryID).ToList() ?? new List<int>(),
         Created = p.Created,
         Updated = p.Updated,
         IsActive = p.IsActive
@@ -32,6 +33,15 @@ public static class ProductMapper
         ManufacturerDescription = p.Manufacturer?.Description ?? string.Empty,
         ManufacturerCountry = p.Manufacturer?.Country ?? string.Empty,
         ManufacturerWebsite = p.Manufacturer?.Website ?? string.Empty,
+        Categories = p.ProductCategories?
+            .Where(pc => pc.IsActive && pc.Category != null)
+            .Select(pc => new CategoryInfo
+            {
+                Id = pc.Category!.Id,
+                Name = pc.Category.Name,
+                Description = pc.Category.Description
+            })
+            .ToList() ?? new List<CategoryInfo>(),
         Created = p.Created,
         Updated = p.Updated,
         IsActive = p.IsActive
