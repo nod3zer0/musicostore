@@ -134,14 +134,22 @@ namespace MusicoStore.Controllers
             [HttpGet("{id}/orders")]
             public async Task<IActionResult> GetUserOrderHistory(int id)
             {
-                var userExists = await _dbContext.Users.AnyAsync(u => u.Id == id && u.IsActive);
-                if (!userExists)
+                var user = await _dbContext.Users
+                    .Include(u => u.Orders)
+                        .ThenInclude(o => o.OrderItems)
+                            .ThenInclude(oi => oi.Product)
+                    .Include(u => u.Orders)
+                        .ThenInclude(o => o.Address)
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.Id == id && u.IsActive);
+
+                if (user == null)
                 {
                     return NotFound($"User with id {id} not found");
                 }
 
-                var orders = await _dbContext.Orders
-                    .Where(o => o.UserId == id && o.IsActive)
+                var orders = user.Orders
+                    .Where(o => o.IsActive)
                     .OrderByDescending(o => o.OrderDate)
                     .Select(o => new
                     {
@@ -151,9 +159,28 @@ namespace MusicoStore.Controllers
                         o.Status,
                         o.CreatedAt,
                         o.UpdatedAt,
-                        o.AddressId
+                        o.AddressId,
+                        Address = o.Address != null ? new
+                        {
+                            o.Address.Id,
+                            o.Address.City,
+                            o.Address.Street,
+                            o.Address.HouseNumber
+                        } : null,
+                        OrderItems = o.OrderItems.Select(oi => new
+                        {
+                            oi.Id,
+                            oi.Quantity,
+                            oi.PriceAtPurchase,
+                            Product = oi.Product != null ? new
+                            {
+                                oi.Product.Id,
+                                oi.Product.Name,
+                                oi.Product.Price
+                            } : null
+                        })
                     })
-                    .ToListAsync();
+                    .ToList();
 
                 return Ok(orders);
             }

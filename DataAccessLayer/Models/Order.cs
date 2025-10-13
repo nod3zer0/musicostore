@@ -28,5 +28,8 @@ namespace DataAccessLayer.Models
 
         [ForeignKey(nameof(AddressId))] public virtual Address? Address { get; set; }
 
+        // Navigation property for OrderItems
+        public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
+
     }
 }

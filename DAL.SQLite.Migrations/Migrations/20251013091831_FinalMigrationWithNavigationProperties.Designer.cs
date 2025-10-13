@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace DAL.SQLite.Migrations.Migrations
 {
     [DbContext(typeof(MusicoStoreDBContext))]
-    [Migration("20251013002730_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20251013091831_FinalMigrationWithNavigationProperties")]
+    partial class FinalMigrationWithNavigationProperties
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -371,7 +371,7 @@ namespace DAL.SQLite.Migrations.Migrations
                             Status = "Completed",
                             TotalAmount = 69999,
                             UpdatedAt = new DateTime(2025, 10, 3, 10, 0, 0, 0, DateTimeKind.Local),
-                            UserId = 0
+                            UserId = 1
                         },
                         new
                         {
@@ -385,7 +385,7 @@ namespace DAL.SQLite.Migrations.Migrations
                             Status = "Processing",
                             TotalAmount = 139998,
                             UpdatedAt = new DateTime(2025, 10, 8, 10, 0, 0, 0, DateTimeKind.Local),
-                            UserId = 0
+                            UserId = 2
                         },
                         new
                         {
@@ -399,7 +399,7 @@ namespace DAL.SQLite.Migrations.Migrations
                             Status = "Pending",
                             TotalAmount = 69999,
                             UpdatedAt = new DateTime(2025, 10, 10, 10, 0, 0, 0, DateTimeKind.Local),
-                            UserId = 0
+                            UserId = 3
                         });
                 });
 
@@ -942,7 +942,7 @@ namespace DAL.SQLite.Migrations.Migrations
             modelBuilder.Entity("DataAccessLayer.Models.Order", b =>
                 {
                     b.HasOne("DataAccessLayer.Models.Address", "Address")
-                        .WithMany()
+                        .WithMany("Orders")
                         .HasForeignKey("AddressId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -961,13 +961,13 @@ namespace DAL.SQLite.Migrations.Migrations
             modelBuilder.Entity("DataAccessLayer.Models.OrderItem", b =>
                 {
                     b.HasOne("DataAccessLayer.Models.Order", "Order")
-                        .WithMany()
+                        .WithMany("OrderItems")
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("DataAccessLayer.Models.Product", "Product")
-                        .WithMany()
+                        .WithMany("OrderItems")
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -1007,6 +1007,11 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("DataAccessLayer.Models.Address", b =>
+                {
+                    b.Navigation("Orders");
+                });
+
             modelBuilder.Entity("DataAccessLayer.Models.Category", b =>
                 {
                     b.Navigation("ProductCategories");
@@ -1019,8 +1024,15 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.Navigation("Products");
                 });
 
+            modelBuilder.Entity("DataAccessLayer.Models.Order", b =>
+                {
+                    b.Navigation("OrderItems");
+                });
+
             modelBuilder.Entity("DataAccessLayer.Models.Product", b =>
                 {
+                    b.Navigation("OrderItems");
+
                     b.Navigation("ProductCategories");
                 });
 
