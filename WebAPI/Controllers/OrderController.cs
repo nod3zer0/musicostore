@@ -22,6 +22,9 @@ namespace MusicoStore.Controllers
         {
             var orders = await _dbContext.Orders
                 .Include(o => o.Address)
+                .Include(o => o.OrderItems)
+                    .ThenInclude(oi => oi.Product)
+                .Include(o => o.User)
                 .AsNoTracking()
                 .Select(o => new
                 {
@@ -32,6 +35,15 @@ namespace MusicoStore.Controllers
                     o.Status,
                     o.CreatedAt,
                     o.UpdatedAt,
+                    o.UserId,
+                    User = o.User != null ? new
+                    {
+                        o.User.Id,
+                        o.User.Username,
+                        o.User.Email,
+                        o.User.FirstName,
+                        o.User.LastName
+                    } : null,
                     o.AddressId,
                     Address = o.Address != null ? new
                     {
@@ -41,11 +53,22 @@ namespace MusicoStore.Controllers
                         o.Address.City,
                         o.Address.Street,
                         o.Address.HouseNumber,
-                        o.Address.Active,
-                        o.Address.Created,
-                        o.Address.Updated,
-                        o.Address.IsActive
+                        o.Address.Active
                     } : null,
+                    OrderItems = o.OrderItems.Select(oi => new
+                    {
+                        oi.Id,
+                        oi.Quantity,
+                        oi.PriceAtPurchase,
+                        oi.ProductId,
+                        Product = oi.Product != null ? new
+                        {
+                            oi.Product.Id,
+                            oi.Product.Name,
+                            oi.Product.Description,
+                            oi.Product.Price
+                        } : null
+                    }),
                     o.Created,
                     o.Updated,
                     o.IsActive
@@ -60,6 +83,9 @@ namespace MusicoStore.Controllers
         {
             var order = await _dbContext.Orders
                 .Include(o => o.Address)
+                .Include(o => o.OrderItems)
+                    .ThenInclude(oi => oi.Product)
+                .Include(o => o.User)
                 .AsNoTracking()
                 .Where(o => o.Id == id)
                 .Select(o => new
@@ -71,6 +97,15 @@ namespace MusicoStore.Controllers
                     o.Status,
                     o.CreatedAt,
                     o.UpdatedAt,
+                    o.UserId,
+                    User = o.User != null ? new
+                    {
+                        o.User.Id,
+                        o.User.Username,
+                        o.User.Email,
+                        o.User.FirstName,
+                        o.User.LastName
+                    } : null,
                     o.AddressId,
                     Address = o.Address != null ? new
                     {
@@ -81,6 +116,21 @@ namespace MusicoStore.Controllers
                         o.Address.Street,
                         o.Address.HouseNumber
                     } : null,
+                    OrderItems = o.OrderItems.Select(oi => new
+                    {
+                        oi.Id,
+                        oi.Quantity,
+                        oi.PriceAtPurchase,
+                        oi.ProductId,
+                        Product = oi.Product != null ? new
+                        {
+                            oi.Product.Id,
+                            oi.Product.Name,
+                            oi.Product.Description,
+                            oi.Product.Price,
+                            oi.Product.Stock
+                        } : null
+                    }),
                     o.Created,
                     o.Updated,
                     o.IsActive

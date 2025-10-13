@@ -129,6 +129,61 @@ namespace MusicoStore.Controllers
 
             return NoContent();
         }
+
+            // GET /user/{id}/orders - Get order history for a user
+            [HttpGet("{id}/orders")]
+            public async Task<IActionResult> GetUserOrderHistory(int id)
+            {
+                var user = await _dbContext.Users
+                    .Include(u => u.Orders)
+                        .ThenInclude(o => o.OrderItems)
+                            .ThenInclude(oi => oi.Product)
+                    .Include(u => u.Orders)
+                        .ThenInclude(o => o.Address)
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.Id == id && u.IsActive);
+
+                if (user == null)
+                {
+                    return NotFound($"User with id {id} not found");
+                }
+
+                var orders = user.Orders
+                    .Where(o => o.IsActive)
+                    .OrderByDescending(o => o.OrderDate)
+                    .Select(o => new
+                    {
+                        o.Id,
+                        o.OrderDate,
+                        o.TotalAmount,
+                        o.Status,
+                        o.CreatedAt,
+                        o.UpdatedAt,
+                        o.AddressId,
+                        Address = o.Address != null ? new
+                        {
+                            o.Address.Id,
+                            o.Address.City,
+                            o.Address.Street,
+                            o.Address.HouseNumber
+                        } : null,
+                        OrderItems = o.OrderItems.Select(oi => new
+                        {
+                            oi.Id,
+                            oi.Quantity,
+                            oi.PriceAtPurchase,
+                            Product = oi.Product != null ? new
+                            {
+                                oi.Product.Id,
+                                oi.Product.Name,
+                                oi.Product.Price
+                            } : null
+                        })
+                    })
+                    .ToList();
+
+                return Ok(orders);
+            }
     }
 
     public class CreateUserRequest

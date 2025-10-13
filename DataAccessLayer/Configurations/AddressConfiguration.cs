@@ -8,6 +8,12 @@ namespace DataAccessLayer.Configurations
     {
         public void Configure(EntityTypeBuilder<Address> builder)
         {
+            // Configure relationships
+            builder.HasMany(a => a.Orders)
+                   .WithOne(o => o.Address)
+                   .HasForeignKey(o => o.AddressId)
+                   .OnDelete(DeleteBehavior.Restrict);
+
             var now = new DateTime(2025, 10, 11, 10, 0, 0, DateTimeKind.Local);
 
             builder.HasData(

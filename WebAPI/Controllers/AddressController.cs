@@ -43,6 +43,8 @@ namespace MusicoStore.Controllers
         public async Task<IActionResult> GetAddressById(int id)
         {
             var address = await _dbContext.Addresses
+                .Include(a => a.Orders)
+                .Include(a => a.User)
                 .AsNoTracking()
                 .Where(a => a.Id == id)
                 .Select(a => new
@@ -53,6 +55,27 @@ namespace MusicoStore.Controllers
                     a.City,
                     a.Street,
                     a.HouseNumber,
+                    a.UserId,
+                    User = a.User != null ? new
+                    {
+                        a.User.Id,
+                        a.User.Username,
+                        a.User.Email,
+                        a.User.FirstName,
+                        a.User.LastName
+                    } : null,
+                    OrdersCount = a.Orders.Count(o => o.IsActive),
+                    RecentOrders = a.Orders
+                        .Where(o => o.IsActive)
+                        .OrderByDescending(o => o.OrderDate)
+                        .Take(5)
+                        .Select(o => new
+                        {
+                            o.Id,
+                            o.OrderDate,
+                            o.TotalAmount,
+                            o.Status
+                        }),
                     a.Created,
                     a.Updated,
                     a.IsActive
@@ -65,6 +88,50 @@ namespace MusicoStore.Controllers
             }
 
             return Ok(address);
+        }
+
+        [HttpGet("{id}/orders")]
+        public async Task<IActionResult> GetAddressOrders(int id)
+        {
+            var address = await _dbContext.Addresses
+                .Include(a => a.Orders)
+                    .ThenInclude(o => o.OrderItems)
+                        .ThenInclude(oi => oi.Product)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(a => a.Id == id && a.IsActive);
+
+            if (address == null)
+            {
+                return NotFound($"Address with id {id} not found");
+            }
+
+            var orders = address.Orders
+                .Where(o => o.IsActive)
+                .OrderByDescending(o => o.OrderDate)
+                .Select(o => new
+                {
+                    o.Id,
+                    o.OrderDate,
+                    o.TotalAmount,
+                    o.Status,
+                    o.UserId,
+                    ItemsCount = o.OrderItems.Count,
+                    OrderItems = o.OrderItems.Select(oi => new
+                    {
+                        oi.Id,
+                        oi.Quantity,
+                        oi.PriceAtPurchase,
+                        Product = new
+                        {
+                            oi.Product!.Id,
+                            oi.Product.Name,
+                            oi.Product.Price
+                        }
+                    })
+                })
+                .ToList();
+
+            return Ok(orders);
         }
 
         [HttpGet("active")]
