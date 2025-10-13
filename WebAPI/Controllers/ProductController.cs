@@ -15,9 +15,6 @@ namespace MusicoStore.Controllers
             _productService = productService;
         }
 
-        /*
-         ** TODO : Implement filtering based on query parameter Category **
-         */
         [HttpGet]
         public async Task<IActionResult> GetAllProducts(
             [FromQuery] string? name,
@@ -26,13 +23,14 @@ namespace MusicoStore.Controllers
             [FromQuery] decimal? maxPrice,
             [FromQuery] int? manufacturerId,
             [FromQuery] string? manufacturer,
+            [FromQuery] ICollection<int>? categoryId,
             [FromQuery] bool onlyInStock = true,
             [FromQuery] bool onlyActive = true,
             CancellationToken ct = default)
         {
             var result = await _productService.GetAllAsync(
                 name, description, minPrice, maxPrice,
-                manufacturerId, manufacturer,
+                manufacturerId, manufacturer, categoryId,
                 onlyInStock, onlyActive, ct);
 
             return Ok(result);
