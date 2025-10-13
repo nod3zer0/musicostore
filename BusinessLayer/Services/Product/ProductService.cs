@@ -28,6 +28,7 @@ namespace BusinessLayer.Services.Products
             decimal? maxPrice,
             int? manufacturerId,
             string? manufacturer,
+            ICollection<int>? categoryIds,
             bool onlyInStock,
             bool onlyActive,
             CancellationToken ct)
@@ -61,6 +62,11 @@ namespace BusinessLayer.Services.Products
             {
                 var m = manufacturer.Trim();
                 q = q.Where(p => p.Manufacturer != null && p.Manufacturer.Name.Contains(m));
+            }
+
+            if (categoryIds?.Count > 0)
+            {
+                q = q.Where(p => p.ProductCategories != null && p.ProductCategories.Any(pc => categoryIds.Contains(pc.CategoryID)));
             }
 
             if (onlyInStock)

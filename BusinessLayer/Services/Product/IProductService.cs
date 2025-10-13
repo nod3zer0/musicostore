@@ -11,6 +11,7 @@ namespace BusinessLayer.Services.Products
             decimal? maxPrice,
             int? manufacturerId,
             string? manufacturer,
+            ICollection<int>? categoryIds,
             bool onlyInStock,
             bool onlyActive,
             CancellationToken ct);
