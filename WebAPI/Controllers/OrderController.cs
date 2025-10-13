@@ -30,11 +30,11 @@ namespace MusicoStore.Controllers
                 {
                     o.Id,
                     o.OrderDate,
-                    o.State,
                     o.TotalAmount,
                     o.Status,
-                    o.CreatedAt,
-                    o.UpdatedAt,
+                        o.Created,
+                        o.Updated,
+                        o.IsActive,
                     o.UserId,
                     User = o.User != null ? new
                     {
@@ -53,7 +53,7 @@ namespace MusicoStore.Controllers
                         o.Address.City,
                         o.Address.Street,
                         o.Address.HouseNumber,
-                        o.Address.Active
+                        o.Address.IsActive
                     } : null,
                     OrderItems = o.OrderItems.Select(oi => new
                     {
@@ -69,9 +69,6 @@ namespace MusicoStore.Controllers
                             oi.Product.Price
                         } : null
                     }),
-                    o.Created,
-                    o.Updated,
-                    o.IsActive
                 })
                 .ToListAsync();
 
@@ -92,11 +89,11 @@ namespace MusicoStore.Controllers
                 {
                     o.Id,
                     o.OrderDate,
-                    o.State,
                     o.TotalAmount,
                     o.Status,
-                    o.CreatedAt,
-                    o.UpdatedAt,
+                        o.Created,
+                        o.Updated,
+                        o.IsActive,
                     o.UserId,
                     User = o.User != null ? new
                     {
@@ -131,9 +128,6 @@ namespace MusicoStore.Controllers
                             oi.Product.Stock
                         } : null
                     }),
-                    o.Created,
-                    o.Updated,
-                    o.IsActive
                 })
                 .FirstOrDefaultAsync();
 
@@ -156,13 +150,12 @@ namespace MusicoStore.Controllers
             var order = new Order
             {
                 OrderDate = request.OrderDate,
-                State = request.State,
                 TotalAmount = request.TotalAmount,
                 Status = request.Status,
-                CreatedAt = DateTime.Now,
-                UpdatedAt = DateTime.Now,
+                 UserId = request.UserId,
                 AddressId = request.AddressId,
                 Created = DateTime.Now,
+                 Updated = DateTime.Now,
                 IsActive = true
             };
 
@@ -187,10 +180,8 @@ namespace MusicoStore.Controllers
             }
 
             order.OrderDate = request.OrderDate;
-            order.State = request.State;
             order.TotalAmount = request.TotalAmount;
             order.Status = request.Status;
-            order.UpdatedAt = DateTime.Now;
             order.AddressId = request.AddressId;
             order.Updated = DateTime.Now;
 
@@ -219,18 +210,17 @@ namespace MusicoStore.Controllers
     public class CreateOrderRequest
     {
         public DateTime OrderDate { get; set; }
-        public required string State { get; set; }
-        public int TotalAmount { get; set; }
+           public decimal TotalAmount { get; set; }
         public required string Status { get; set; }
-        public int AddressId { get; set; }
+           public int? AddressId { get; set; }
+           public int UserId { get; set; }
     }
 
     public class UpdateOrderRequest
     {
         public DateTime OrderDate { get; set; }
-        public required string State { get; set; }
-        public int TotalAmount { get; set; }
+           public decimal TotalAmount { get; set; }
         public required string Status { get; set; }
-        public int AddressId { get; set; }
+           public int? AddressId { get; set; }
     }
 }

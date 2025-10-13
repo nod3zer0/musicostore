@@ -10,8 +10,6 @@ namespace DataAccessLayer.Models
 {
     public class Address : BaseEntity
     {
-        public Boolean Active { get; set; }
-
         [MinLength(1)] [MaxLength(255)] public required string State { get; set; }
 
         public int PostCode { get; set; }

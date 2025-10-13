@@ -11,10 +11,10 @@ namespace DataAccessLayer.Models
     public class OrderItem : BaseEntity
     {
         public int Quantity { get; set; }
-        
-        public Decimal PriceAtPurchase { get; set; }
+
+        public decimal PriceAtPurchase { get; set; }
         public int ProductId { get; set; }
-        
+
         [ForeignKey(nameof(ProductId))] public virtual Product? Product { get; set; }
         public int OrderId { get; set; }
 
