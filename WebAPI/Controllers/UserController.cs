@@ -157,8 +157,8 @@ namespace MusicoStore.Controllers
                         o.OrderDate,
                         o.TotalAmount,
                         o.Status,
-                        o.CreatedAt,
-                        o.UpdatedAt,
+                        o.Created,
+                        o.Updated,
                         o.AddressId,
                         Address = o.Address != null ? new
                         {

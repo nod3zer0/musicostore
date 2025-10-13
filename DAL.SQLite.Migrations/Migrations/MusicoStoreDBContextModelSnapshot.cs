@@ -27,9 +27,6 @@ namespace DAL.SQLite.Migrations.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<bool>("Active")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("City")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -69,13 +66,12 @@ namespace DAL.SQLite.Migrations.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Addresses", (string)null);
+                    b.ToTable("Addresses");
 
                     b.HasData(
                         new
                         {
                             Id = 10,
-                            Active = false,
                             City = "Beverly Hills",
                             Created = new DateTime(2025, 9, 11, 10, 0, 0, 0, DateTimeKind.Local),
                             HouseNumber = "123",
@@ -87,7 +83,6 @@ namespace DAL.SQLite.Migrations.Migrations
                         new
                         {
                             Id = 11,
-                            Active = false,
                             City = "New York",
                             Created = new DateTime(2025, 9, 16, 10, 0, 0, 0, DateTimeKind.Local),
                             HouseNumber = "456",
@@ -99,7 +94,6 @@ namespace DAL.SQLite.Migrations.Migrations
                         new
                         {
                             Id = 12,
-                            Active = false,
                             City = "Dallas",
                             Created = new DateTime(2025, 9, 21, 10, 0, 0, 0, DateTimeKind.Local),
                             HouseNumber = "789",
@@ -141,7 +135,7 @@ namespace DAL.SQLite.Migrations.Migrations
 
                     b.HasIndex("ParentCategoryID");
 
-                    b.ToTable("Categories", (string)null);
+                    b.ToTable("Categories");
 
                     b.HasData(
                         new
@@ -249,7 +243,7 @@ namespace DAL.SQLite.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Manufacturers", (string)null);
+                    b.ToTable("Manufacturers");
 
                     b.HasData(
                         new
@@ -310,13 +304,10 @@ namespace DAL.SQLite.Migrations.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("AddressId")
+                    b.Property<int?>("AddressId")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("Created")
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsActive")
@@ -325,23 +316,15 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.Property<DateTime>("OrderDate")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("State")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("TotalAmount")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateTime?>("Updated")
+                    b.Property<decimal>("TotalAmount")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime>("UpdatedAt")
+                    b.Property<DateTime?>("Updated")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("UserId")
@@ -353,7 +336,7 @@ namespace DAL.SQLite.Migrations.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Orders", (string)null);
+                    b.ToTable("Orders");
 
                     b.HasData(
                         new
@@ -361,13 +344,11 @@ namespace DAL.SQLite.Migrations.Migrations
                             Id = 10,
                             AddressId = 10,
                             Created = new DateTime(2025, 10, 1, 10, 0, 0, 0, DateTimeKind.Local),
-                            CreatedAt = new DateTime(2025, 10, 1, 10, 0, 0, 0, DateTimeKind.Local),
                             IsActive = true,
                             OrderDate = new DateTime(2025, 10, 1, 10, 0, 0, 0, DateTimeKind.Local),
-                            State = "California",
                             Status = "Completed",
-                            TotalAmount = 69999,
-                            UpdatedAt = new DateTime(2025, 10, 3, 10, 0, 0, 0, DateTimeKind.Local),
+                            TotalAmount = 699.99m,
+                            Updated = new DateTime(2025, 10, 3, 10, 0, 0, 0, DateTimeKind.Local),
                             UserId = 1
                         },
                         new
@@ -375,13 +356,11 @@ namespace DAL.SQLite.Migrations.Migrations
                             Id = 11,
                             AddressId = 11,
                             Created = new DateTime(2025, 10, 6, 10, 0, 0, 0, DateTimeKind.Local),
-                            CreatedAt = new DateTime(2025, 10, 6, 10, 0, 0, 0, DateTimeKind.Local),
                             IsActive = true,
                             OrderDate = new DateTime(2025, 10, 6, 10, 0, 0, 0, DateTimeKind.Local),
-                            State = "New York",
                             Status = "Processing",
-                            TotalAmount = 139998,
-                            UpdatedAt = new DateTime(2025, 10, 8, 10, 0, 0, 0, DateTimeKind.Local),
+                            TotalAmount = 1399.98m,
+                            Updated = new DateTime(2025, 10, 8, 10, 0, 0, 0, DateTimeKind.Local),
                             UserId = 2
                         },
                         new
@@ -389,13 +368,11 @@ namespace DAL.SQLite.Migrations.Migrations
                             Id = 12,
                             AddressId = 12,
                             Created = new DateTime(2025, 10, 9, 10, 0, 0, 0, DateTimeKind.Local),
-                            CreatedAt = new DateTime(2025, 10, 9, 10, 0, 0, 0, DateTimeKind.Local),
                             IsActive = true,
                             OrderDate = new DateTime(2025, 10, 9, 10, 0, 0, 0, DateTimeKind.Local),
-                            State = "Texas",
                             Status = "Pending",
-                            TotalAmount = 69999,
-                            UpdatedAt = new DateTime(2025, 10, 10, 10, 0, 0, 0, DateTimeKind.Local),
+                            TotalAmount = 699.99m,
+                            Updated = new DateTime(2025, 10, 10, 10, 0, 0, 0, DateTimeKind.Local),
                             UserId = 3
                         });
                 });
@@ -433,7 +410,7 @@ namespace DAL.SQLite.Migrations.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("OrderItems", (string)null);
+                    b.ToTable("OrderItems");
 
                     b.HasData(
                         new
@@ -509,7 +486,7 @@ namespace DAL.SQLite.Migrations.Migrations
 
                     b.HasIndex("ManufacturerId");
 
-                    b.ToTable("Products", (string)null);
+                    b.ToTable("Products");
 
                     b.HasData(
                         new
@@ -661,7 +638,7 @@ namespace DAL.SQLite.Migrations.Migrations
 
                     b.HasIndex("ProductID");
 
-                    b.ToTable("ProductCategories", (string)null);
+                    b.ToTable("ProductCategories");
 
                     b.HasData(
                         new
@@ -861,7 +838,7 @@ namespace DAL.SQLite.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
 
                     b.HasData(
                         new
@@ -941,13 +918,12 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.HasOne("DataAccessLayer.Models.Address", "Address")
                         .WithMany("Orders")
                         .HasForeignKey("AddressId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("DataAccessLayer.Models.User", "User")
                         .WithMany("Orders")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Address");
@@ -960,11 +936,11 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.HasOne("DataAccessLayer.Models.Order", "Order")
                         .WithMany("OrderItems")
                         .HasForeignKey("OrderId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("DataAccessLayer.Models.Product", "Product")
-                        .WithMany("OrderItems")
+                        .WithMany()
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -1028,8 +1004,6 @@ namespace DAL.SQLite.Migrations.Migrations
 
             modelBuilder.Entity("DataAccessLayer.Models.Product", b =>
                 {
-                    b.Navigation("OrderItems");
-
                     b.Navigation("ProductCategories");
                 });
 
