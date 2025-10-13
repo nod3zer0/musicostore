@@ -129,6 +129,34 @@ namespace MusicoStore.Controllers
 
             return NoContent();
         }
+
+            // GET /user/{id}/orders - Get order history for a user
+            [HttpGet("{id}/orders")]
+            public async Task<IActionResult> GetUserOrderHistory(int id)
+            {
+                var userExists = await _dbContext.Users.AnyAsync(u => u.Id == id && u.IsActive);
+                if (!userExists)
+                {
+                    return NotFound($"User with id {id} not found");
+                }
+
+                var orders = await _dbContext.Orders
+                    .Where(o => o.UserId == id && o.IsActive)
+                    .OrderByDescending(o => o.OrderDate)
+                    .Select(o => new
+                    {
+                        o.Id,
+                        o.OrderDate,
+                        o.TotalAmount,
+                        o.Status,
+                        o.CreatedAt,
+                        o.UpdatedAt,
+                        o.AddressId
+                    })
+                    .ToListAsync();
+
+                return Ok(orders);
+            }
     }
 
     public class CreateUserRequest

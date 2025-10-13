@@ -344,7 +344,7 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<int?>("UserId")
+                    b.Property<int>("UserId")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
@@ -367,7 +367,8 @@ namespace DAL.SQLite.Migrations.Migrations
                             State = "California",
                             Status = "Completed",
                             TotalAmount = 69999,
-                            UpdatedAt = new DateTime(2025, 10, 3, 10, 0, 0, 0, DateTimeKind.Local)
+                            UpdatedAt = new DateTime(2025, 10, 3, 10, 0, 0, 0, DateTimeKind.Local),
+                            UserId = 0
                         },
                         new
                         {
@@ -380,7 +381,8 @@ namespace DAL.SQLite.Migrations.Migrations
                             State = "New York",
                             Status = "Processing",
                             TotalAmount = 139998,
-                            UpdatedAt = new DateTime(2025, 10, 8, 10, 0, 0, 0, DateTimeKind.Local)
+                            UpdatedAt = new DateTime(2025, 10, 8, 10, 0, 0, 0, DateTimeKind.Local),
+                            UserId = 0
                         },
                         new
                         {
@@ -393,7 +395,8 @@ namespace DAL.SQLite.Migrations.Migrations
                             State = "Texas",
                             Status = "Pending",
                             TotalAmount = 69999,
-                            UpdatedAt = new DateTime(2025, 10, 10, 10, 0, 0, 0, DateTimeKind.Local)
+                            UpdatedAt = new DateTime(2025, 10, 10, 10, 0, 0, 0, DateTimeKind.Local),
+                            UserId = 0
                         });
                 });
 
@@ -941,12 +944,15 @@ namespace DAL.SQLite.Migrations.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("DataAccessLayer.Models.User", null)
+                    b.HasOne("DataAccessLayer.Models.User", "User")
                         .WithMany("Orders")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Address");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.OrderItem", b =>
