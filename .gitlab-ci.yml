@@ -1,0 +1,97 @@
+stages:
+  - build
+  - test
+  - coverage
+
+image: mcr.microsoft.com/dotnet/sdk:8.0
+
+# Required for FI MUNI GitLab CI
+default:
+  tags:
+    - shared-fi
+
+variables:
+  NUGET_PACKAGES_DIRECTORY: '.nuget'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 'true'
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - .nuget/
+    - '**/obj/project.assets.json'
+    - '**/obj/*.csproj.nuget.*'
+
+before_script:
+  - dotnet --version
+  - dotnet restore MusicoStore.sln --packages $NUGET_PACKAGES_DIRECTORY
+
+build:
+  stage: build
+  script:
+    - echo "Building the solution..."
+    - dotnet build MusicoStore.sln --configuration Release --no-restore
+  artifacts:
+    paths:
+      - '**/bin/Release/'
+    expire_in: 10 minutes
+  only:
+    - branches
+    - tags
+    - merge_requests
+
+test:
+  stage: test
+  needs:
+    - build
+  script:
+    - dotnet add Tests/Tests.csproj package coverlet.msbuild
+    # Run tests with coverage
+    - dotnet test MusicoStore.sln
+        --configuration Release
+        --no-build
+        --no-restore
+        --verbosity normal
+        --logger "trx;LogFileName=test-results.trx"
+        /p:CollectCoverage=true
+        /p:CoverletOutputFormat=cobertura
+        /p:CoverletOutput=./TestResults/coverage.cobertura.xml
+        /p:Exclude="[xunit.*]*%2c[*.Tests]*"
+  artifacts:
+    when: always
+    paths:
+      - '**/TestResults/*.trx'
+      - '**/TestResults/*.cobertura.xml'
+    reports:
+      junit:
+        - '**/TestResults/*.trx'
+      coverage_report:
+        coverage_format: cobertura
+        path: '**/TestResults/coverage.cobertura.xml'
+    expire_in: 10 minutes
+  coverage: '/Total\s+\|\s+(\d+(?:\.\d+)?%)/'
+  only:
+    - branches
+    - tags
+    - merge_requests
+
+coverage-report:
+  stage: coverage
+  needs:
+    - test
+  script:
+    - dotnet tool install --global dotnet-reportgenerator-globaltool || true
+    - export PATH="$PATH:$HOME/.dotnet/tools"
+    - reportgenerator
+        "-reports:**/TestResults/coverage.cobertura.xml"
+        "-targetdir:./coverage-report"
+        "-reporttypes:Html;TextSummary"
+    - cat ./coverage-report/Summary.txt
+  artifacts:
+    paths:
+      - coverage-report/
+    expire_in: 10 minutes
+  only:
+    - branches
+    - tags
+    - merge_requests
