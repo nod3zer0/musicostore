@@ -118,6 +118,7 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 app.UseMiddleware<RequestLoggingMiddleware>();
+app.UseMiddleware<ResponseFormatMiddleware>();
 app.UseMiddleware<TokenAuthenticationMiddleware>();
 
 app.UseHttpsRedirection();
