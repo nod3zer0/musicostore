@@ -56,10 +56,9 @@ builder.Services.AddDbContextFactory<MusicoStoreDBContext>(options =>
                 x => x.MigrationsAssembly("DAL.SQLite.Migrations")    
             );
     }
-    else if (dbProvider == "MSSQL")
+    else
     {
-        // TODO: Implement MSSQL is needed
-        ;
+        throw new Exception("No valid DbProvider configured. Please set DbProvider in the configuration.");
     }
 
     options
