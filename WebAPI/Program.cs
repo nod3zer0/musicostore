@@ -1,5 +1,6 @@
 using BusinessLayer.Services.Products;
 using DataAccessLayer.Data;
+using DataAccessLayer.Seeding;
 using Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
@@ -97,6 +98,9 @@ if (builder.Configuration.GetValue<bool>("ApplyMigrationsOnStartup", false))
         await using var db = await factory.CreateDbContextAsync();
 
         await db.Database.MigrateAsync();
+
+        // Seed data using Bogus
+        await DatabaseSeeder.SeedAsync(db);
     }
 }
 
