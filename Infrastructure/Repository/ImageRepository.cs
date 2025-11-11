@@ -43,7 +43,7 @@ namespace Infrastructure.Repository
         {
             foreach (var image in _buffer)
             {
-                var filePath = Path.Combine(_parentPath, GetFilePathFromImageId(image.Id));
+                var filePath = Path.Combine(_parentPath, image.FilePath);
                 File.WriteAllBytes(filePath, image.Data);
             }
             _buffer.Clear();
@@ -65,17 +65,5 @@ namespace Infrastructure.Repository
 
             return 0;
         }
-
-        private string GetFilePathFromImageId(int imageId)
-        {
-            if (imageId == 0)
-            {
-                imageId = Random.Shared.Next();
-            }
-
-            string fileName = $"{imageId}.jpg";
-            return Path.Combine(_parentPath, fileName);
-        }
-
     }
 }
