@@ -1,4 +1,5 @@
 ﻿using BusinessLayer.DTOs.Product;
+using BusinessLayer.QueryObjects.Product;
 using BusinessLayer.Services.Products;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,21 +18,10 @@ namespace MusicoStore.Controllers
 
         [HttpGet]
         public async Task<IActionResult> GetAllProducts(
-            [FromQuery] string? name,
-            [FromQuery] string? description,
-            [FromQuery] decimal? minPrice,
-            [FromQuery] decimal? maxPrice,
-            [FromQuery] int? manufacturerId,
-            [FromQuery] string? manufacturer,
-            [FromQuery] ICollection<int>? categoryId,
-            [FromQuery] bool onlyInStock = true,
-            [FromQuery] bool onlyActive = true,
+            [FromQuery] ProductFilterDTO filter,
             CancellationToken ct = default)
         {
-            var result = await _productService.GetAllAsync(
-                name, description, minPrice, maxPrice,
-                manufacturerId, manufacturer, categoryId,
-                onlyInStock, onlyActive, ct);
+            var result = await _productService.GetAllAsync(filter, ct);
 
             return Ok(result);
         }

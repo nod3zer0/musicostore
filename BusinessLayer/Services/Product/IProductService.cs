@@ -1,19 +1,12 @@
 ﻿using BusinessLayer.DTOs.Product;
+using BusinessLayer.QueryObjects.Product;
 
 namespace BusinessLayer.Services.Products
 {
     public interface IProductService
     {
         Task<IReadOnlyList<ProductDTO>> GetAllAsync(
-            string? name,
-            string? description,
-            decimal? minPrice,
-            decimal? maxPrice,
-            int? manufacturerId,
-            string? manufacturer,
-            ICollection<int>? categoryIds,
-            bool onlyInStock,
-            bool onlyActive,
+            ProductFilterDTO filter,
             CancellationToken ct);
 
         Task<ProductDetailDTO?> GetDetailAsync(int id, CancellationToken ct);

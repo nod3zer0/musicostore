@@ -1,7 +1,9 @@
+using BusinessLayer.Services.Image;
 using BusinessLayer.Services.Products;
 using DataAccessLayer.Data;
 using DataAccessLayer.Seeding;
 using Infrastructure;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.OpenApi.Models;
@@ -56,10 +58,9 @@ builder.Services.AddDbContextFactory<MusicoStoreDBContext>(options =>
                 x => x.MigrationsAssembly("DAL.SQLite.Migrations")    
             );
     }
-    else if (dbProvider == "MSSQL")
+    else
     {
-        // TODO: Implement MSSQL is needed
-        ;
+        throw new Exception("No valid DbProvider configured. Please set DbProvider in the configuration.");
     }
 
     options
@@ -86,6 +87,7 @@ Directory.CreateDirectory(imagesFolderPath);
 
 
 builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<IImageService, ImageService>();
 
 var app = builder.Build();
 
@@ -111,10 +113,20 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+
+var provider = new FileExtensionContentTypeProvider();
+
+provider.Mappings[".png"] = "image/png";
+provider.Mappings[".jpg"] = "image/jpeg";
+provider.Mappings[".jpeg"] = "image/jpeg";
+provider.Mappings[".gif"] = "image/gif";
+provider.Mappings[".webp"] = "image/webp";
+
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(imagesFolderPath),
-    RequestPath = "/files"
+    RequestPath = "/files",
+    ContentTypeProvider = provider
 });
 
 app.UseMiddleware<RequestLoggingMiddleware>();
