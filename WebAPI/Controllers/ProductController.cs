@@ -60,7 +60,11 @@ namespace MusicoStore.Controllers
 
         [HttpPut("{id:int}")]
         [Consumes("multipart/form-data")]
-        public async Task<IActionResult> Update(int id, [FromForm] ProductUpdateModel model, CancellationToken ct = default)
+        public async Task<IActionResult> Update(
+            int id, 
+            [FromForm] ProductUpdateModel model, 
+            [FromQuery] bool allowInactive = false, 
+            CancellationToken ct = default)
         {
             if (!ModelState.IsValid)
             {
@@ -68,7 +72,7 @@ namespace MusicoStore.Controllers
             }
 
             var dto = ProductApiMapper.ToUpdateDto(model);
-            var ok = await _productService.UpdateAsync(id, dto, ct);
+            var ok = await _productService.UpdateAsync(id, dto, allowInactive, ct);
 
             return ok ? NoContent() : NotFound();
         }
