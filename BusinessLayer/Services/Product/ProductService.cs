@@ -88,11 +88,12 @@ namespace BusinessLayer.Services.Products
             }
         }
 
-        public async Task<bool> UpdateAsync(int id, ProductUpdateDTO dto, CancellationToken ct)
+        public async Task<bool> UpdateAsync(int id, ProductUpdateDTO dto, bool allowInactive, CancellationToken ct)
         {
             var entity = await _db.Products
                 .Include(p => p.ProductCategories)
-                .FirstOrDefaultAsync(p => p.Id == id && p.IsActive, ct);
+                .Where(p => p.Id == id && (allowInactive || p.IsActive))
+                .FirstOrDefaultAsync(ct);
 
             if (entity is null)
             {

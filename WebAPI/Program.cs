@@ -1,4 +1,5 @@
 using BusinessLayer.Services.Image;
+using BusinessLayer.Services.Manufacturer;
 using BusinessLayer.Services.Products;
 using DataAccessLayer.Data;
 using DataAccessLayer.Seeding;
@@ -85,9 +86,13 @@ builder.Services.AddScoped<IUnitOfWork>(provider =>
 
 Directory.CreateDirectory(imagesFolderPath);
 
-
+// ********************************************
+// Service registrations
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IImageService, ImageService>();
+builder.Services.AddScoped<IManufacturerService, ManufacturerService>();
+
+
 
 var app = builder.Build();
 

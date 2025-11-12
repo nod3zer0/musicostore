@@ -1,172 +1,90 @@
-﻿using DataAccessLayer.Data;
+﻿using BusinessLayer.Services.Manufacturer;
+using DataAccessLayer.Data;
 using DataAccessLayer.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using MusicoStore.Mappers;
+using MusicoStore.Models.Manufacturer;
 
 namespace MusicoStore.Controllers
 {
     [ApiController]
-    [Route("manufacturer")]
+    [Route("api/[controller]")]
     public class ManufacturerController : Controller
     {
-        private readonly MusicoStoreDBContext _dbContext;
+        private readonly IManufacturerService _manufacturerService;
 
-        public ManufacturerController(MusicoStoreDBContext dbContext)
+        public ManufacturerController(IManufacturerService manufacturerService)
         {
-            _dbContext = dbContext;
+            _manufacturerService = manufacturerService;
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAllManufacturers()
+        public async Task<IActionResult> GetAllManufacturers(CancellationToken ct = default)
         {
-            var manufacturers = await _dbContext.Manufacturers
-                .AsNoTracking()
-                .ToListAsync();
-
-            return Ok(manufacturers.Select(
-                m => new 
-                {
-                    m.Id,
-                    m.Name,
-                    m.Description,
-                    m.Country,
-                    m.Website,
-                    m.Created,
-                    m.Updated,
-                    m.IsActive
-                }
-            )); 
+            var dtos = await _manufacturerService.GetAllAsync(ct);
+            var models = dtos.Select(ManufacturerApiMapper.ToModel).ToList();
+            return Ok(models);
         }
 
         [HttpGet("active")]
-        public async Task<IActionResult> GetAllActiveManufacturers()
+        public async Task<IActionResult> GetAllActiveManufacturers(CancellationToken ct = default)
         {
-            var manufacturers = await _dbContext.Manufacturers
-                .AsNoTracking()
-                .Where(m => m.IsActive == true)
-                .ToListAsync();
-
-            return Ok(manufacturers.Select(
-                m => new
-                {
-                    m.Id,
-                    m.Name,
-                    m.Description,
-                    m.Country,
-                    m.Website,
-                    m.Created,
-                    m.Updated,
-                    m.IsActive
-                }
-            ));
+            var dtos = await _manufacturerService.GetAllActiveAsync(ct);
+            var models = dtos.Select(ManufacturerApiMapper.ToModel).ToList();
+            return Ok(models);
         }
 
         [HttpGet("{id:int}")]
-        public async Task<IActionResult> GetById(int id)
+        public async Task<IActionResult> GetById(int id, CancellationToken ct = default)
         {
-            var m = await _dbContext.Manufacturers
-                .AsNoTracking()
-                .Where(x => x.Id == id && x.IsActive)
-                .Select(x => new
-                {
-                    x.Id,
-                    x.Name,
-                    x.Description,
-                    x.Country,
-                    x.Website,
-                    x.Created,
-                    x.Updated,
-                    x.IsActive
-                })
-                .FirstOrDefaultAsync();
+            var dto = await _manufacturerService.GetDetailAsync(id, ct);
+            if (dto is null)
+            {
+                return NotFound();
+            }
 
-            return m is null ? NotFound() : Ok(m);
+            var model = ManufacturerApiMapper.ToDetailModel(dto);
+            return Ok(model);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] Manufacturer input)
+        public async Task<IActionResult> Create([FromBody] ManufacturerCreateModel model, CancellationToken ct = default)
         {
-            if (!ModelState.IsValid) return ValidationProblem(ModelState);
-
-            var entity = new Manufacturer
+            if (!ModelState.IsValid)
             {
-                Name = input.Name?.Trim() ?? string.Empty,
-                Description = input.Description?.Trim(),
-                Country = input.Country.Trim(),
-                Website = string.IsNullOrWhiteSpace(input.Website) ? string.Empty : input.Website.Trim(),
-                IsActive = true,
-                Created = DateTime.UtcNow
-            };
+                return ValidationProblem(ModelState);
+            }
 
-            _dbContext.Manufacturers.Add(entity);
-            await _dbContext.SaveChangesAsync();
+            var dto = ManufacturerApiMapper.ToCreateDto(model);
+            var id = await _manufacturerService.CreateAsync(dto, ct);
 
-            return CreatedAtAction(nameof(GetById), new { id = entity.Id }, new
-            {
-                entity.Id,
-                entity.Name,
-                entity.Description,
-                entity.Country,
-                entity.Website,
-                entity.Created,
-                entity.Updated,
-                entity.IsActive
-            });
+            return CreatedAtAction(nameof(GetById), new { id }, new { id });
         }
 
         [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] Manufacturer input)
+        public async Task<IActionResult> Update(
+            int id, 
+            [FromBody] ManufacturerUpdateModel model, 
+            [FromQuery] bool allowInactive = false, 
+            CancellationToken ct = default)
         {
-            if (!ModelState.IsValid) return ValidationProblem(ModelState);
-
-            var entity = await _dbContext.Manufacturers.FirstOrDefaultAsync(m => m.Id == id && m.IsActive);
-            if (entity is null) return NotFound();
-
-            entity.Name = input.Name?.Trim() ?? entity.Name;
-            entity.Description = input.Description?.Trim();
-            entity.Country = (input.Country ?? entity.Country).ToUpperInvariant();
-            entity.Website = string.IsNullOrWhiteSpace(input.Website) ? string.Empty : input.Website.Trim();
-            entity.Updated = DateTime.UtcNow;
-
-            await _dbContext.SaveChangesAsync();
-
-            return Ok(new
+            if (!ModelState.IsValid)
             {
-                entity.Id,
-                entity.Name,
-                entity.Description,
-                entity.Country,
-                entity.Website,
-                entity.Created,
-                entity.Updated,
-                entity.IsActive
-            });
+                return ValidationProblem(ModelState);
+            }
+
+            var dto = ManufacturerApiMapper.ToUpdateDto(model);
+            var ok = await _manufacturerService.UpdateAsync(id, dto, allowInactive, ct);
+
+            return ok ? NoContent() : NotFound();
         }
 
         [HttpDelete("{id:int}")]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(int id, CancellationToken ct = default)
         {
-            var entity = await _dbContext.Manufacturers.FirstOrDefaultAsync(m => m.Id == id);
-            if (entity is null) return NotFound();
-
-            entity.IsActive = false;
-            entity.Updated = DateTime.UtcNow;
-            await _dbContext.SaveChangesAsync();
-
-            return NoContent();
-        }
-
-        [HttpPost("{id:int}/restore")]
-        public async Task<IActionResult> Restore(int id)
-        {
-            var entity = await _dbContext.Manufacturers.FirstOrDefaultAsync(m => m.Id == id);
-            if (entity is null) return NotFound();
-
-            entity.IsActive = true;
-            entity.Updated = DateTime.UtcNow;
-            await _dbContext.SaveChangesAsync();
-
-            return NoContent();
+            var ok = await _manufacturerService.SoftDeleteAsync(id, ct);
+            return ok ? NoContent() : NotFound();
         }
     }
 }

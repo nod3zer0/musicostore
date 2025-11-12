@@ -119,4 +119,20 @@ public static class ProductMapper
         entity.Updated = dto.Updated ?? DateTime.UtcNow;
         entity.IsActive = dto.IsActive;
     }
+
+    public static ProductBasicDTO ToBasicDto(Product product)
+    {
+        if (product == null)
+        {
+            throw new ArgumentNullException(nameof(product));
+        }
+
+        return new ProductBasicDTO
+        {
+            Id = product.Id,
+            Name = product.Name,
+            Price = product.Price,
+            IsActive = product.IsActive
+        };
+    }
 }

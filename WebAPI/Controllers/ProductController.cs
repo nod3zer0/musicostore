@@ -2,11 +2,13 @@
 using BusinessLayer.QueryObjects.Product;
 using BusinessLayer.Services.Products;
 using Microsoft.AspNetCore.Mvc;
+using MusicoStore.Mappers;
+using MusicoStore.Models.Product;
 
 namespace MusicoStore.Controllers
 {
     [ApiController]
-    [Route("product")]
+    [Route("api/[controller]")]
     public class ProductController : Controller
     {
         private readonly IProductService _productService;
@@ -18,10 +20,12 @@ namespace MusicoStore.Controllers
 
         [HttpGet]
         public async Task<IActionResult> GetAllProducts(
-            [FromQuery] ProductFilterDTO filter,
+            [FromQuery] ProductFilterModel filter,
             CancellationToken ct = default)
         {
-            var result = await _productService.GetAllAsync(filter, ct);
+            var dtoFilter = ProductApiMapper.ToFilterDto(filter);
+            var dtos = await _productService.GetAllAsync(dtoFilter, ct);
+            var result = ProductApiMapper.ToModelList(dtos);
 
             return Ok(result);
         }
@@ -30,26 +34,46 @@ namespace MusicoStore.Controllers
         public async Task<IActionResult> GetDetail(int id, CancellationToken ct = default)
         {
             var dto = await _productService.GetDetailAsync(id, ct);
-            return dto is null ? NotFound() : Ok(dto);
+            if (dto is null)
+            {
+                return NotFound();
+            }
+            var model = ProductApiMapper.ToDetailModel(dto);
+
+            return Ok(model);
         }
 
         [HttpPost]
         [Consumes("multipart/form-data")]
-        public async Task<IActionResult> Create([FromForm] ProductCreateDTO dto, CancellationToken ct = default)
+        public async Task<IActionResult> Create([FromForm] ProductCreateModel model, CancellationToken ct = default)
         {
-            if (!ModelState.IsValid) return ValidationProblem(ModelState);
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
 
+            var dto = ProductApiMapper.ToCreateDto(model);
             var id = await _productService.CreateAsync(dto, ct);
+
             return CreatedAtAction(nameof(GetDetail), new { id }, new { id });
         }
 
         [HttpPut("{id:int}")]
         [Consumes("multipart/form-data")]
-        public async Task<IActionResult> Update(int id, [FromForm] ProductUpdateDTO dto, CancellationToken ct = default)
+        public async Task<IActionResult> Update(
+            int id, 
+            [FromForm] ProductUpdateModel model, 
+            [FromQuery] bool allowInactive = false, 
+            CancellationToken ct = default)
         {
-            if (!ModelState.IsValid) return ValidationProblem(ModelState);
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
 
-            var ok = await _productService.UpdateAsync(id, dto, ct);
+            var dto = ProductApiMapper.ToUpdateDto(model);
+            var ok = await _productService.UpdateAsync(id, dto, allowInactive, ct);
+
             return ok ? NoContent() : NotFound();
         }
 
