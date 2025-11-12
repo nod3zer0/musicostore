@@ -1,0 +1,28 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace DataAccessLayer.Models
+{
+    public class Product : BaseEntity
+    {
+        [MinLength(1)]
+        [MaxLength(100)]
+        public string Name { get; set; }
+        [MaxLength(500)]
+        public string? Description { get; set; }
+        public decimal Price { get; set; }
+        public int Stock { get; set; }
+        public string ImageUrl { get; set; }
+        public int ManufacturerId { get; set; }
+
+        [ForeignKey(nameof(ManufacturerId))]
+        public virtual Manufacturer? Manufacturer { get; set; }
+
+        public virtual ICollection<ProductCategory>? ProductCategories { get; set; }
+    }
+}
