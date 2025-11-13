@@ -1,0 +1,59 @@
+services:
+  mongodb:
+    image: mongo:6.0
+    command: ["--bind_ip_all", "--wiredTigerCacheSizeGB", "0.3"]
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+
+  opensearch:
+    image: opensearchproject/opensearch:2.15.0
+    environment:
+      - discovery.type=single-node
+      - plugins.security.disabled=true
+      - bootstrap.memory_lock=true
+      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
+      - OPENSEARCH_INITIAL_ADMIN_PASSWORD=${OPENSEARCH_PASSWORD}
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    ports:
+      - "9200:9200"
+    restart: unless-stopped
+    mem_limit: 1g
+    mem_reservation: 768m
+
+  graylog:
+    image: graylog/graylog:6.3
+    depends_on:
+      - mongodb
+      - opensearch
+    environment:
+      - GRAYLOG_ELASTICSEARCH_HOSTS=http://opensearch:9200
+      - GRAYLOG_MONGODB_URI=mongodb://mongodb:27017/graylog
+      - GRAYLOG_HTTP_EXTERNAL_URI=http://127.0.0.1:9000/
+      - GRAYLOG_PASSWORD_SECRET=${GRAYLOG_PASSWORD_SECRET}
+      - GRAYLOG_ROOT_PASSWORD_SHA2=${GRAYLOG_PASSWORD_SHA}
+      - GRAYLOG_SERVER_JAVA_OPTS=-Xms256m -Xmx512m
+      - GRAYLOG_HTTP_PUBLISH_URI=http://graylog:9000/
+      - GRAYLOG_HTTP_BIND_ADDRESS=0.0.0.0:9000
+
+    volumes:
+      - graylog-data:/usr/share/graylog/data
+    ports:
+      - "9000:9000"     # Web UI
+      - "1514:1514/tcp" # Syslog TCP, delete those that you will not need, creates vulnerability
+      - "1514:1514/udp" # Syslog UDP
+      - "12201:12201/tcp" # GELF TCP
+      - "12201:12201/udp" # GELF UDP
+    restart: unless-stopped
+    mem_limit: 768m
+    mem_reservation: 512m
+
+volumes:
+  graylog-data:
+  opensearch-data:
+  mongo-data:
