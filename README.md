@@ -72,3 +72,44 @@ MusicoStore is an e-commerce platform for selling music-related products such as
 - All changes are committed to feature branches, merged via merge requests, and approved by at least one team member.
 - Merge requests for Milestone 1 are merged into the `milestone-1` branch, then into `master` after teacher approval.
 
+## Docker environment (Graylog + OpenSearch)
+
+To enable centralized logging and auditing, the project includes a `docker-compose.yml`
+file located in the `/docker` folder.
+
+### Services included
+- **MongoDB** – configuration database for Graylog
+- **OpenSearch** – log storage backend
+- **Graylog** – log management UI
+
+### Starting the environment
+`cp .env.example .env`
+
+Then you need to set up enviroment variables. OpenSearch password, Graylog Sha Password and Password sercret.
+
+
+Pinky promise you are not a hacker, then with password REDACTED, you can do this to get GRAYLOG_PASSWORD_SHA:
+
+Linux:
+`echo -n REDACTED | sha256sum`
+
+And it will give you something like this: `240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9`
+
+You can than copy this value into the .env file.
+
+For GRAYLOG_PASSWORD_SECRET you can just do something like this:
+`dotnetIsGreat123LetsGo`
+
+OpenSearch password can be almost anything, but has to follow some rules, capital, digit etc.
+It can look something like this if you get everyhing right: `secretForOpenSearch1*`  
+
+Then just do this:
+
+`cd docker
+docker compose up -d`
+
+Don't forget, that you need to set up inputs in Graylog in order to see logs and do some visualizations in dashboard, you can do that in System -> Inputs -> Select and Launch new input -> then Start the input.
+
+You can open Graylog UI by going to the address `localhost:9000`
+
+Then for example, if you would have used the values I wrote above (which you surely didn't because it would be bad in production!) you can login by typing `username: admin` and `password: REDACTED` 
