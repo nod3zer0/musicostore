@@ -19,6 +19,7 @@ namespace DataAccessLayer.Data
         public DbSet<User> Users { get; set; }
         public DbSet<Category> Categories { get; set; }
         public DbSet<ProductCategory> ProductCategories { get; set; }
+        public DbSet<AuditLog> AuditLogs { get; set; }
 
         public MusicoStoreDBContext(DbContextOptions<MusicoStoreDBContext> options) : base(options)
         {

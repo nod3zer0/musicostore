@@ -1,5 +1,7 @@
-﻿using BusinessLayer.DTOs.Product;
+﻿using BusinessLayer.DTOs.AuditLog;
+using BusinessLayer.DTOs.Product;
 using BusinessLayer.QueryObjects.Product;
+using BusinessLayer.Services.AuditLog;
 using BusinessLayer.Services.Image;
 using DataAccessLayer.Data;
 using DataAccessLayer.Models;
@@ -16,12 +18,18 @@ namespace BusinessLayer.Services.Products
         private readonly MusicoStoreDBContext _db;
         private readonly ILogger<ProductService> _logger;
         private readonly IImageService _imageService;
+        private readonly IAuditLogService _auditLogService;
 
-        public ProductService(MusicoStoreDBContext db, ILogger<ProductService> logger, IImageService imageService)
+        public ProductService(
+            MusicoStoreDBContext db, 
+            ILogger<ProductService> logger, 
+            IImageService imageService, 
+            IAuditLogService auditLogService)
         {
             _db = db;
             _logger = logger;
             _imageService = imageService;
+            _auditLogService = auditLogService;
         }
 
         public async Task<IReadOnlyList<ProductDTO>> GetAllAsync(
@@ -100,6 +108,18 @@ namespace BusinessLayer.Services.Products
                 return false;
             }
 
+            var beforeJson = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                entity.Id,
+                entity.Name,
+                entity.Description,
+                entity.Price,
+                entity.Stock,
+                entity.ImageUrl,
+                entity.ManufacturerId,
+                Categories = entity.ProductCategories?.Select(pc => pc.CategoryID).ToList()
+            });
+
             string? newImageUrl = null;
 
             if (dto.Image is not null)
@@ -126,6 +146,16 @@ namespace BusinessLayer.Services.Products
             }
 
             await _db.SaveChangesAsync(ct);
+
+            var logDto = new AuditLogCreateDTO
+            {
+                EntityId = entity.Id,
+                EditedBy = "system", // TODO: replace with Identity username
+                EntityJson = beforeJson
+            };
+
+            await _auditLogService.LogAsync(logDto, ct);
+
             return true;
         }
 
