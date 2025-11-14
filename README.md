@@ -113,3 +113,15 @@ Don't forget, that you need to set up inputs in Graylog in order to see logs and
 You can open Graylog UI by going to the address `localhost:9000`
 
 Then for example, if you would have used the values I wrote above (which you surely didn't because it would be bad in production!) you can login by typing `username: admin` and `password: REDACTED` 
+
+Then you can configure inputs in Graylog, relax and watch your logs. If you want you can even create nice dashboards.
+
+![Create Gelft UDP input, in System - Inputs](image.png)
+Create Gelft UDP input, in System - Inputs
+
+
+![Set-up/Run the input](image-1.png)
+Set-up/Run the input
+
+![Logs stream](image-2.png)
+Logs stream
