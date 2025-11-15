@@ -79,6 +79,13 @@ namespace BusinessLayer.Services.Category
                 return false;
             }
 
+            // Validate that category is not set as its own parent
+            if (dto.ParentCategoryID.HasValue && dto.ParentCategoryID.Value == id)
+            {
+                _logger.LogWarning("Attempted to set category {CategoryId} as its own parent", id);
+                return false;
+            }
+
             CategoryMapper.ApplyUpdate(entity, dto);
             await _db.SaveChangesAsync(ct);
             _logger.LogInformation("Updated category with ID {CategoryId}", id);
