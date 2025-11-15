@@ -2,6 +2,7 @@ using BusinessLayer.DTOs.Order;
 using BusinessLayer.Mappers;
 using BusinessLayer.QueryObjects.Order;
 using DataAccessLayer.Data;
+using DataAccessLayer.Enums;
 using DataAccessLayer.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -24,6 +25,7 @@ public class OrderService : IOrderService
         var query = OrderQueryBuilder.BuildQuery(_db.Orders, filter);
 
         var orders = await query
+            .Include(o => o.User)
             .OrderByDescending(o => o.OrderDate)
             .Select(o => OrderMapper.ToDto(o))
             .ToListAsync(ct);
@@ -246,10 +248,12 @@ public class OrderService : IOrderService
 
     public async Task<decimal> GetUserTotalSpentAsync(int userId, CancellationToken ct)
     {
-        var total = await _db.Orders
+        // SQLite doesn't support Sum on decimal, so we need to load data first
+        var orders = await _db.Orders
             .Where(o => o.UserId == userId && o.IsActive)
-            .SumAsync(o => o.TotalAmount, ct);
+            .Select(o => o.TotalAmount)
+            .ToListAsync(ct);
 
-        return total;
+        return orders.Sum();
     }
 }

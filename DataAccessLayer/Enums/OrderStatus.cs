@@ -1,4 +1,4 @@
-namespace DataAccessLayer.Models;
+namespace DataAccessLayer.Enums;
 
 public enum OrderStatus
 {

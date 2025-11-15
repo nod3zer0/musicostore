@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using DataAccessLayer.Models;
+using DataAccessLayer.Enums;
 
 namespace BusinessLayer.DTOs.Order;
 

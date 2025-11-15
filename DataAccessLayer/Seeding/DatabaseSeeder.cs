@@ -1,5 +1,6 @@
 using Bogus;
 using DataAccessLayer.Data;
+using DataAccessLayer.Enums;
 using DataAccessLayer.Models;
 using Microsoft.EntityFrameworkCore;
 

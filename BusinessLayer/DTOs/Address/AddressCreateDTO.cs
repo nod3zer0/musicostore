@@ -19,6 +19,8 @@ public class AddressCreateDTO
     [MaxLength(255)]
     public string City { get; set; } = string.Empty;
 
+    [Required]
+    [Range(1, 999999, ErrorMessage = "PostCode must be a positive value")]
     public int PostCode { get; set; }
 
     [Required]

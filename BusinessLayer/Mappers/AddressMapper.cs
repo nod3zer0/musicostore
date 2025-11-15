@@ -24,4 +24,22 @@ public static class AddressMapper
             IsActive = address.IsActive
         };
     }
+
+    public static Address FromCreateDto(AddressCreateDTO dto)
+    {
+        if (dto == null)
+            throw new ArgumentNullException(nameof(dto));
+
+        return new Address
+        {
+            Street = dto.Street,
+            HouseNumber = dto.HouseNumber,
+            City = dto.City,
+            PostCode = dto.PostCode,
+            State = dto.State,
+            UserId = dto.UserId,
+            Created = DateTime.UtcNow,
+            IsActive = true
+        };
+    }
 }

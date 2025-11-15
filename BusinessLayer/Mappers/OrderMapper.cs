@@ -1,4 +1,5 @@
 using BusinessLayer.DTOs.Order;
+using DataAccessLayer.Enums;
 using DataAccessLayer.Models;
 
 namespace BusinessLayer.Mappers;
@@ -17,6 +18,7 @@ public static class OrderMapper
             TotalAmount = order.TotalAmount,
             Status = order.Status,
             UserId = order.UserId,
+            UserEmail = order.User?.Email,
             AddressId = order.AddressId,
             Created = order.Created,
             Updated = order.Updated,
