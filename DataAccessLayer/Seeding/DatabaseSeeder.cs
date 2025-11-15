@@ -85,8 +85,8 @@ namespace DataAccessLayer.Seeding
 
             // Generate addresses starting with specific IDs to match order references
             var addresses = new List<Address>();
-            
-            
+
+
             for (var i = 0; i < 3; i++)
             {
                 var address = addressFaker.Generate();
@@ -105,7 +105,7 @@ namespace DataAccessLayer.Seeding
                     Id = 10,
                     OrderDate = now.AddDays(-10),
                     TotalAmount = 699.99m,
-                    Status = "Completed",
+                    Status = OrderStatus.Delivered,
                     UserId = users[0].Id,
                     AddressId = 10,
                     Created = now.AddDays(-10),
@@ -117,7 +117,7 @@ namespace DataAccessLayer.Seeding
                     Id = 11,
                     OrderDate = now.AddDays(-5),
                     TotalAmount = 1399.98m,
-                    Status = "Processing",
+                    Status = OrderStatus.Processing,
                     UserId = users[1].Id,
                     AddressId = 11,
                     Created = now.AddDays(-5),
@@ -129,7 +129,7 @@ namespace DataAccessLayer.Seeding
                     Id = 12,
                     OrderDate = now.AddDays(-2),
                     TotalAmount = 699.99m,
-                    Status = "Pending",
+                    Status = OrderStatus.Pending,
                     UserId = users[2].Id,
                     AddressId = 12,
                     Created = now.AddDays(-2),

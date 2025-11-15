@@ -76,7 +76,7 @@ namespace MusicoStore.Controllers
         }
 
         [HttpGet("{id}")]
-        public async System.Threading.Tasks.Task<IActionResult> GetOrderById(int id)
+        public async Task<IActionResult> GetOrderById(int id)
         {
             var order = await _dbContext.Orders
                 .Include(o => o.Address)
@@ -211,7 +211,7 @@ namespace MusicoStore.Controllers
     {
         public DateTime OrderDate { get; set; }
            public decimal TotalAmount { get; set; }
-        public required string Status { get; set; }
+        public OrderStatus Status { get; set; }
            public int? AddressId { get; set; }
            public int UserId { get; set; }
     }
@@ -220,7 +220,7 @@ namespace MusicoStore.Controllers
     {
         public DateTime OrderDate { get; set; }
            public decimal TotalAmount { get; set; }
-        public required string Status { get; set; }
+        public OrderStatus Status { get; set; }
            public int? AddressId { get; set; }
     }
 }

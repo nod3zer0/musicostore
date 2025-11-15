@@ -1,7 +1,9 @@
+using BusinessLayer.Services.Address;
 using BusinessLayer.Services.AuditLog;
 using BusinessLayer.Services.Category;
 using BusinessLayer.Services.Image;
 using BusinessLayer.Services.Manufacturer;
+using BusinessLayer.Services.Order;
 using BusinessLayer.Services.Products;
 using DataAccessLayer.Data;
 using DataAccessLayer.Seeding;
@@ -79,7 +81,7 @@ builder.Services.AddDbContextFactory<MusicoStoreDBContext>(options =>
         options
             .UseSqlite(
                 connectionString,
-                x => x.MigrationsAssembly("DAL.SQLite.Migrations")    
+                x => x.MigrationsAssembly("DAL.SQLite.Migrations")
             );
     }
     else
@@ -116,13 +118,15 @@ builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IManufacturerService, ManufacturerService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+builder.Services.AddScoped<BusinessLayer.Services.Order.IOrderService, BusinessLayer.Services.Order.OrderService>();
+builder.Services.AddScoped<BusinessLayer.Services.Address.IAddressService, BusinessLayer.Services.Address.AddressService>();
 
 
 
 var app = builder.Build();
 
 
-if (builder.Configuration.GetValue<bool>("ApplyMigrationsOnStartup", false))
+if (builder.Configuration.GetValue("ApplyMigrationsOnStartup", false))
 {
     using (var scope = app.Services.CreateScope())
     {
