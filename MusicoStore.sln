@@ -24,6 +24,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docker", "docker", "{02EA68
 		.env = .env
 	EndProjectSection
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MusicoStore.Identity", "MusicoStore.Identity\MusicoStore.Identity.csproj", "{A908216D-1EDB-4CBF-BB08-ED9FBB051E8C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -58,6 +60,10 @@ Global
 		{9850C309-A87D-433A-BE52-F980AD7BCE65}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9850C309-A87D-433A-BE52-F980AD7BCE65}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9850C309-A87D-433A-BE52-F980AD7BCE65}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A908216D-1EDB-4CBF-BB08-ED9FBB051E8C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A908216D-1EDB-4CBF-BB08-ED9FBB051E8C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A908216D-1EDB-4CBF-BB08-ED9FBB051E8C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A908216D-1EDB-4CBF-BB08-ED9FBB051E8C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
