@@ -1,4 +1,4 @@
-namespace Tests
+namespace Tests.Services
 {
     public class ManufacturerServiceTests : IDisposable
     {
