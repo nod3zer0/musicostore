@@ -1,204 +1,87 @@
-using System;
-using DataAccessLayer.Data;
-using DataAccessLayer.Models;
+using BusinessLayer.Services.User;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using MusicoStore.Mappers;
+using MusicoStore.Models.User;
 
 namespace MusicoStore.Controllers
 {
     [ApiController]
-    [Route("user")]
+    [Route("api/[controller]")]
     public class UserController : Controller
     {
-        private readonly MusicoStoreDBContext _dbContext;
+        private readonly IUserService _userService;
 
-        public UserController(MusicoStoreDBContext dbContext)
+        public UserController(IUserService userService)
         {
-            _dbContext = dbContext;
+            _userService = userService;
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAllUsers()
+        public async Task<IActionResult> GetAllUsers(CancellationToken ct = default)
         {
-            var users = await _dbContext.Users
-                .AsNoTracking()
-                .Select(u => new
-                {
-                    u.Id,
-                    u.Username,
-                    u.Email,
-                    u.FirstName,
-                    u.LastName,
-                    u.Created,
-                    u.Updated,
-                    u.IsActive
-                })
-                .ToListAsync();
-
-            return Ok(users);
+            var dtos = await _userService.GetAllAsync(ct);
+            var models = dtos.Select(UserApiMapper.ToModel).ToList();
+            return Ok(models);
         }
 
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetUserById(int id)
+        [HttpGet("active")]
+        public async Task<IActionResult> GetAllActiveUsers(CancellationToken ct = default)
         {
-            var user = await _dbContext.Users
-                .AsNoTracking()
-                .Where(u => u.Id == id)
-                .Select(u => new
-                {
-                    u.Id,
-                    u.Username,
-                    u.Email,
-                    u.FirstName,
-                    u.LastName,
-                    u.Created,
-                    u.Updated,
-                    u.IsActive
-                })
-                .FirstOrDefaultAsync();
+            var dtos = await _userService.GetAllActiveAsync(ct);
+            var models = dtos.Select(UserApiMapper.ToModel).ToList();
+            return Ok(models);
+        }
 
-            if (user == null)
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetById(int id, CancellationToken ct = default)
+        {
+            var dto = await _userService.GetDetailAsync(id, ct);
+            if (dto is null)
             {
-                return NotFound($"User with id {id} not found");
+                return NotFound();
             }
 
-            return Ok(user);
+            var model = UserApiMapper.ToDetailModel(dto);
+            return Ok(model);
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreateUser([FromBody] CreateUserRequest request)
+        public async Task<IActionResult> Create([FromBody] UserCreateModel model, CancellationToken ct = default)
         {
             if (!ModelState.IsValid)
             {
-                return BadRequest(ModelState);
+                return ValidationProblem(ModelState);
             }
 
-            var user = new User
-            {
-                Username = request.Username,
-                Email = request.Email,
-                FirstName = request.FirstName,
-                LastName = request.LastName,
-                Created = DateTime.Now,
-                IsActive = true
-            };
+            var dto = UserApiMapper.ToCreateDto(model);
+            var id = await _userService.CreateAsync(dto, ct);
 
-            _dbContext.Users.Add(user);
-            await _dbContext.SaveChangesAsync();
-
-            return CreatedAtAction(nameof(GetUserById), new { id = user.Id }, user);
+            return CreatedAtAction(nameof(GetById), new { id }, new { id });
         }
 
-        [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateUser(int id, [FromBody] UpdateUserRequest request)
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Update(
+            int id,
+            [FromBody] UserUpdateModel model,
+            [FromQuery] bool allowInactive = false,
+            CancellationToken ct = default)
         {
             if (!ModelState.IsValid)
             {
-                return BadRequest(ModelState);
+                return ValidationProblem(ModelState);
             }
 
-            var user = await _dbContext.Users.FindAsync(id);
-            if (user == null)
-            {
-                return NotFound($"User with id {id} not found");
-            }
+            var dto = UserApiMapper.ToUpdateDto(model);
+            var ok = await _userService.UpdateAsync(id, dto, allowInactive, ct);
 
-            user.Username = request.Username;
-            user.Email = request.Email;
-            user.FirstName = request.FirstName;
-            user.LastName = request.LastName;
-            user.Updated = DateTime.Now;
-
-            await _dbContext.SaveChangesAsync();
-
-            return Ok(user);
+            return ok ? NoContent() : NotFound();
         }
 
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteUser(int id)
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(int id, CancellationToken ct = default)
         {
-            var user = await _dbContext.Users.FindAsync(id);
-            if (user == null)
-            {
-                return NotFound($"User with id {id} not found");
-            }
-
-            user.IsActive = false;
-            user.Updated = DateTime.Now;
-            await _dbContext.SaveChangesAsync();
-
-            return NoContent();
+            var ok = await _userService.SoftDeleteAsync(id, ct);
+            return ok ? NoContent() : NotFound();
         }
-
-            // GET /user/{id}/orders - Get order history for a user
-            [HttpGet("{id}/orders")]
-            public async Task<IActionResult> GetUserOrderHistory(int id)
-            {
-                var user = await _dbContext.Users
-                    .Include(u => u.Orders)
-                        .ThenInclude(o => o.OrderItems)
-                            .ThenInclude(oi => oi.Product)
-                    .Include(u => u.Orders)
-                        .ThenInclude(o => o.Address)
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(u => u.Id == id && u.IsActive);
-
-                if (user == null)
-                {
-                    return NotFound($"User with id {id} not found");
-                }
-
-                var orders = user.Orders
-                    .Where(o => o.IsActive)
-                    .OrderByDescending(o => o.OrderDate)
-                    .Select(o => new
-                    {
-                        o.Id,
-                        o.OrderDate,
-                        o.TotalAmount,
-                        o.Status,
-                        o.Created,
-                        o.Updated,
-                        o.AddressId,
-                        Address = o.Address != null ? new
-                        {
-                            o.Address.Id,
-                            o.Address.City,
-                            o.Address.Street,
-                            o.Address.HouseNumber
-                        } : null,
-                        OrderItems = o.OrderItems.Select(oi => new
-                        {
-                            oi.Id,
-                            oi.Quantity,
-                            oi.PriceAtPurchase,
-                            Product = oi.Product != null ? new
-                            {
-                                oi.Product.Id,
-                                oi.Product.Name,
-                                oi.Product.Price
-                            } : null
-                        })
-                    })
-                    .ToList();
-
-                return Ok(orders);
-            }
-    }
-
-    public class CreateUserRequest
-    {
-        public string Username { get; set; }
-        public string Email { get; set; }
-        public string? FirstName { get; set; }
-        public string? LastName { get; set; }
-    }
-
-    public class UpdateUserRequest
-    {
-        public string Username { get; set; }
-        public string Email { get; set; }
-        public string? FirstName { get; set; }
-        public string? LastName { get; set; }
     }
 }
