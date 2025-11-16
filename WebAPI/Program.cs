@@ -1,11 +1,11 @@
+using BusinessLayer.Services.Address;
 using BusinessLayer.Services.AuditLog;
-using BusinessLayer.Services.Category;
 using BusinessLayer.Services.Image;
 using BusinessLayer.Services.Manufacturer;
+using BusinessLayer.Services.Order;
 using BusinessLayer.Services.Products;
 using DataAccessLayer.Data;
 using DataAccessLayer.Seeding;
-using Gelf.Extensions.Logging;
 using Infrastructure;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
@@ -14,26 +14,6 @@ using Microsoft.OpenApi.Models;
 using MusicoStore.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// Configure Graylog logging
-var graylogHost = builder.Configuration["Graylog:Host"] ?? "localhost";
-var graylogPort = builder.Configuration.GetValue<int>("Graylog:Port", 12201);
-
-var GelfProto = builder.Configuration["Graylog:Protocol"]?.ToLower() == "tcp"
-    ? GelfProtocol.Tcp
-    : GelfProtocol.Udp;
-
-builder.Logging.ClearProviders();
-builder.Logging.AddConsole();
-
-// Add Graylog GELF UDP logging provider
-builder.Logging.AddGelf(options =>
-{
-    options.Host = builder.Configuration["Graylog:Host"] ?? "localhost";
-    options.Port = builder.Configuration.GetValue<int>("Graylog:Port", 12201);
-    options.Protocol = GelfProto;
-    options.LogSource = builder.Configuration["Graylog:Facility"];
-});
 
 builder.Services.AddControllers();
 
@@ -79,7 +59,7 @@ builder.Services.AddDbContextFactory<MusicoStoreDBContext>(options =>
         options
             .UseSqlite(
                 connectionString,
-                x => x.MigrationsAssembly("DAL.SQLite.Migrations")    
+                x => x.MigrationsAssembly("DAL.SQLite.Migrations")
             );
     }
     else
@@ -114,15 +94,16 @@ Directory.CreateDirectory(imagesFolderPath);
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IManufacturerService, ManufacturerService>();
-builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IAddressService, AddressService>();
 
 
 
 var app = builder.Build();
 
 
-if (builder.Configuration.GetValue<bool>("ApplyMigrationsOnStartup", false))
+if (builder.Configuration.GetValue("ApplyMigrationsOnStartup", false))
 {
     using (var scope = app.Services.CreateScope())
     {

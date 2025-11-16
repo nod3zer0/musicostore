@@ -5,6 +5,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using DataAccessLayer.Enums;
 
 namespace DataAccessLayer.Models
 {
@@ -14,8 +15,9 @@ namespace DataAccessLayer.Models
 
         public decimal TotalAmount { get; set; }
 
-        [MinLength(1)][MaxLength(255)] public required string Status { get; set; }
-    public int UserId { get; set; }
+        public OrderStatus Status { get; set; } = OrderStatus.Pending;
+
+        public int UserId { get; set; }
 
         [ForeignKey(nameof(UserId))] public virtual User? User { get; set; }
      public int? AddressId { get; set; }
