@@ -6,8 +6,8 @@ namespace MusicoStore.Utilities
     public class ResponseWrapper<T>
     {
         public int StatusCode { get; set; }
-        public string Message { get; set; }
-        public T Data { get; set; }
+        public string Message { get; set; } = string.Empty;
+        public T Data { get; set; } = default!;
         public bool Success { get; set; }
         public DateTime Timestamp { get; set; }
 
@@ -25,7 +25,7 @@ namespace MusicoStore.Utilities
             Timestamp = DateTime.UtcNow;
         }
 
-        public ResponseWrapper(int statusCode, string message, T data = default, bool success = true)
+        public ResponseWrapper(int statusCode, string message, T data = default!, bool success = true)
         {
             StatusCode = statusCode;
             Message = message;
@@ -52,7 +52,7 @@ namespace MusicoStore.Utilities
             {
                 StatusCode = statusCode,
                 Message = message,
-                Data = default,
+                Data = default!,
                 Success = false,
                 Timestamp = DateTime.UtcNow
             };
@@ -65,7 +65,7 @@ namespace MusicoStore.Utilities
     public class SimpleResponse
     {
         public int StatusCode { get; set; }
-        public string Message { get; set; }
+        public string Message { get; set; } = string.Empty;
         public bool Success { get; set; }
         public DateTime Timestamp { get; set; }
 
