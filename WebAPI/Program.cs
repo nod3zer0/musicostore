@@ -4,6 +4,7 @@ using BusinessLayer.Services.Image;
 using BusinessLayer.Services.Manufacturer;
 using BusinessLayer.Services.Order;
 using BusinessLayer.Services.Products;
+using BusinessLayer.Services.User;
 using DataAccessLayer.Data;
 using DataAccessLayer.Seeding;
 using Infrastructure;
@@ -97,6 +98,7 @@ builder.Services.AddScoped<IManufacturerService, ManufacturerService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
+builder.Services.AddScoped<IUserService, UserService>();
 
 
 
