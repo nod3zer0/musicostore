@@ -7,6 +7,7 @@ using BusinessLayer.Services.Products;
 using BusinessLayer.Services.User;
 using DataAccessLayer.Data;
 using DataAccessLayer.Seeding;
+using Gelf.Extensions.Logging;
 using Infrastructure;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,26 @@ using Microsoft.OpenApi.Models;
 using MusicoStore.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Configure Graylog logging
+var graylogHost = builder.Configuration["Graylog:Host"] ?? "localhost";
+var graylogPort = builder.Configuration.GetValue<int>("Graylog:Port", 12201);
+
+var GelfProto = builder.Configuration["Graylog:Protocol"]?.ToLower() == "tcp"
+    ? GelfProtocol.Tcp
+    : GelfProtocol.Udp;
+
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+
+// Add Graylog GELF UDP logging provider
+builder.Logging.AddGelf(options =>
+{
+    options.Host = builder.Configuration["Graylog:Host"] ?? "localhost";
+    options.Port = builder.Configuration.GetValue<int>("Graylog:Port", 12201);
+    options.Protocol = GelfProto;
+    options.LogSource = builder.Configuration["Graylog:Facility"];
+});
 
 builder.Services.AddControllers();
 
