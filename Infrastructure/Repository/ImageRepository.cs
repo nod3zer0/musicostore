@@ -20,6 +20,13 @@ namespace Infrastructure.Repository
         public void Delete(Image image)
         {
             _buffer.Remove(image);
+            
+            // Delete the physical file if it exists
+            var filePath = Path.Combine(_parentPath, Path.GetFileName(image.FilePath));
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
         }
 
         public Image? GetById(int id)

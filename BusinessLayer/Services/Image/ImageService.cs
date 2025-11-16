@@ -58,18 +58,23 @@ namespace BusinessLayer.Services.Image
 
             try
             {
-                var id = TryParseImageIdFromUrl(url);
-                if (id is null)
+                // Extract filename from URL (e.g., "/files/abc123.jpg" -> "abc123.jpg")
+                var fileName = Path.GetFileName(url);
+                if (string.IsNullOrWhiteSpace(fileName))
                 {
-                    _logger.LogWarning("Could not parse image id from url: {Url}", url);
-                    return Task.FromResult(false);
+                    _logger.LogWarning("Could not extract filename from url: {Url}", url);
+                    return false;
                 }
 
-                var img = _uow.ImageRepository.GetById(id.Value);
+                // Find the image by matching the FilePath
+                var images = _uow.ImageRepository.GetAll();
+                var img = images.FirstOrDefault(i => 
+                    Path.GetFileName(i.FilePath).Equals(fileName, StringComparison.OrdinalIgnoreCase));
+                
                 if (img is null)
                 {
-                    _logger.LogInformation("Image with id {Id} not found for deletion (url: {Url})", id, url);
-                    return Task.FromResult(false);
+                    _logger.LogInformation("Image with filename {FileName} not found for deletion (url: {Url})", fileName, url);
+                    return false;
                 }
 
                 _uow.ImageRepository.Delete(img);
@@ -81,25 +86,6 @@ namespace BusinessLayer.Services.Image
                 _logger.LogError(ex, "Failed to delete existing image file: {Url}", url);
                 _uow.Rollback();
                 return Task.FromResult(false);
-            }
-        }
-
-        private static int? TryParseImageIdFromUrl(string url)
-        {
-            try
-            {
-                var fileName = Path.GetFileName(url);
-                if (string.IsNullOrWhiteSpace(fileName))
-                {
-                    return null;
-                }
-
-                var nameNoExt = Path.GetFileNameWithoutExtension(fileName);
-                return int.TryParse(nameNoExt, out var id) ? id : (int?)null;
-            }
-            catch
-            {
-                return null;
             }
         }
     }
