@@ -15,6 +15,17 @@ MusicoStore is an e-commerce platform for selling music-related products such as
 - Use-case and data model diagrams included in `Diagrams/`.
 - Technical documentation and overview included below.
 
+## Changes in Milestone 2
+
+Since Milestone 1, we added:
+- Business layer services for all entities with DTOs and mappers
+- Full CRUD controllers in WebAPI with response wrapper
+- xUnit tests covering all services
+- Database audit logging
+- Graylog + OpenSearch logging infrastructure via Docker Compose
+- GitLab CI/CD pipeline
+- Transaction management and soft delete pattern across services
+
 ## Getting Started
 
 ### Prerequisites
@@ -47,10 +58,11 @@ MusicoStore is an e-commerce platform for selling music-related products such as
 ## Project Structure
 
 - `WebAPI/` - REST API and middleware
-- `BusinessLayer/` - Business logic and DTOs
+- `BusinessLayer/` - Business logic, services, DTOs, and mappers
 - `DataAccessLayer/` - Database models and configurations
 - `DAL.SQLite.Migrations/` and `DAL.MSSQL.Migrations/` - Database migrations
 - `Infrastructure/` - Unit of Work and repository pattern
+- `Tests/` - xUnit test suites
 - `Diagrams/` - ERD and use-case diagrams
 
 ## Technical Overview
@@ -71,6 +83,7 @@ MusicoStore is an e-commerce platform for selling music-related products such as
 - Each member created an entity, seeded data, and implemented CRUD endpoints.
 - All changes are committed to feature branches, merged via merge requests, and approved by at least one team member.
 - Merge requests for Milestone 1 are merged into the `milestone-1` branch, then into `master` after teacher approval.
+- For Milestone 2, added business layer services, comprehensive tests, and logging infrastructure.
 
 ## Docker environment (Graylog + OpenSearch)
 
@@ -101,7 +114,7 @@ For GRAYLOG_PASSWORD_SECRET you can just do something like this:
 `dotnetIsGreat123LetsGo`
 
 OpenSearch password can be almost anything, but has to follow some rules, capital, digit etc.
-It can look something like this if you get everyhing right: `secretForOpenSearch1*`  
+It can look something like this if you get everyhing right: `secretForOpenSearch1*`
 
 Then just do this:
 
@@ -112,7 +125,7 @@ Don't forget, that you need to set up inputs in Graylog in order to see logs and
 
 You can open Graylog UI by going to the address `localhost:9000`
 
-Then for example, if you would have used the values I wrote above (which you surely didn't because it would be bad in production!) you can login by typing `username: admin` and `password: REDACTED` 
+Then for example, if you would have used the values I wrote above (which you surely didn't because it would be bad in production!) you can login by typing `username: admin` and `password: REDACTED`
 
 Then you can configure inputs in Graylog, relax and watch your logs. If you want you can even create nice dashboards.
 
