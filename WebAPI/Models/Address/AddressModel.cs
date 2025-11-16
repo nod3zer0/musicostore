@@ -9,5 +9,6 @@ public class AddressModel
     public int PostCode { get; set; }
     public string State { get; set; } = string.Empty;
     public int? UserId { get; set; }
+    public bool IsDefault { get; set; }
     public DateTime Created { get; set; }
 }

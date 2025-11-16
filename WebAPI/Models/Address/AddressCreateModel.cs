@@ -29,4 +29,6 @@ public class AddressCreateModel
     public string State { get; set; } = string.Empty;
 
     public int? UserId { get; set; }
+
+    public bool IsDefault { get; set; } = false;
 }

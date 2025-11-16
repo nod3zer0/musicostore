@@ -110,5 +110,28 @@ namespace MusicoStore.Controllers
             var total = await _orderService.GetUserTotalSpentAsync(userId, ct);
             return Ok(new { userId, totalSpent = total });
         }
+
+        [HttpPatch("{id:int}/address")]
+        public async Task<IActionResult> UpdateOrderAddress(
+            int id,
+            [FromBody] OrderAddressUpdateModel model,
+            CancellationToken ct = default)
+        {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
+            try
+            {
+                var success = await _orderService.UpdateOrderAddressAsync(id, model.AddressId, ct);
+                return success ? NoContent() : NotFound();
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Error updating address for order {OrderId}", id);
+                return BadRequest(ex.Message);
+            }
+        }
     }
 }

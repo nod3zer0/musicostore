@@ -11,4 +11,5 @@ public interface IOrderService
     Task<bool> CancelOrderAsync(int id, CancellationToken ct);
     Task<IReadOnlyList<OrderDTO>> GetUserOrdersAsync(int userId, CancellationToken ct);
     Task<decimal> GetUserTotalSpentAsync(int userId, CancellationToken ct);
+    Task<bool> UpdateOrderAddressAsync(int orderId, int addressId, CancellationToken ct);
 }

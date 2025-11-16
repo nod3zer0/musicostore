@@ -30,4 +30,5 @@ public class AddressCreateDTO
 
     // Optional link to user
     public int? UserId { get; set; }
+    public bool IsDefault { get; set; } = false;
 }

@@ -19,6 +19,7 @@ public static class AddressApiMapper
             PostCode = dto.PostCode,
             State = dto.State,
             UserId = dto.UserId,
+            IsDefault = dto.IsDefault,
             Created = dto.Created
         };
     }
@@ -43,7 +44,23 @@ public static class AddressApiMapper
             City = model.City,
             PostCode = model.PostCode,
             State = model.State,
-            UserId = model.UserId
+            UserId = model.UserId,
+            IsDefault = model.IsDefault
+        };
+    }
+
+    public static AddressUpdateDTO ToUpdateDto(AddressUpdateModel model)
+    {
+        if (model == null)
+            throw new ArgumentNullException(nameof(model));
+
+        return new AddressUpdateDTO
+        {
+            Street = model.Street,
+            HouseNumber = model.HouseNumber,
+            City = model.City,
+            PostCode = model.PostCode,
+            State = model.State
         };
     }
 }

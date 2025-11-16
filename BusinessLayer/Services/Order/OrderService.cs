@@ -59,14 +59,31 @@ public class OrderService : IOrderService
                 throw new InvalidOperationException($"User with ID {dto.UserId} not found or inactive");
             }
 
-            // Validate address if provided
-            if (dto.AddressId.HasValue)
+            // Handle address - use provided address or fallback to user's default
+            int? finalAddressId = dto.AddressId;
+            if (!finalAddressId.HasValue)
+            {
+                // No address provided, try to use user's default address
+                var defaultAddress = await _db.Addresses
+                    .Where(a => a.UserId == dto.UserId && a.IsActive && a.IsDefault)
+                    .FirstOrDefaultAsync(ct);
+
+                if (defaultAddress != null)
+                {
+                    finalAddressId = defaultAddress.Id;
+                    _logger.LogInformation("Using default address {AddressId} for order creation for user {UserId}",
+                        defaultAddress.Id, dto.UserId);
+                }
+            }
+
+            // Validate final address if we have one
+            if (finalAddressId.HasValue)
             {
                 var addressExists = await _db.Addresses.AnyAsync(
-                    a => a.Id == dto.AddressId.Value && a.IsActive, ct);
+                    a => a.Id == finalAddressId.Value && a.IsActive, ct);
                 if (!addressExists)
                 {
-                    throw new InvalidOperationException($"Address with ID {dto.AddressId} not found or inactive");
+                    throw new InvalidOperationException($"Address with ID {finalAddressId} not found or inactive");
                 }
             }
 
@@ -98,8 +115,15 @@ public class OrderService : IOrderService
                 return product.Price * item.Quantity;
             });
 
-            // Create order
-            var order = OrderMapper.FromCreateDto(dto, totalAmount);
+            // Create order with the final address ID (either provided or default)
+            var orderToCreate = new OrderCreateDTO
+            {
+                UserId = dto.UserId,
+                AddressId = finalAddressId,
+                Items = dto.Items
+            };
+
+            var order = OrderMapper.FromCreateDto(orderToCreate, totalAmount);
             _db.Orders.Add(order);
             await _db.SaveChangesAsync(ct);
 
@@ -255,5 +279,44 @@ public class OrderService : IOrderService
             .ToListAsync(ct);
 
         return orders.Sum();
+    }
+
+    public async Task<bool> UpdateOrderAddressAsync(int orderId, int addressId, CancellationToken ct)
+    {
+        var order = await _db.Orders
+            .FirstOrDefaultAsync(o => o.Id == orderId && o.IsActive, ct);
+
+        if (order == null)
+        {
+            _logger.LogWarning("Order {OrderId} not found or inactive", orderId);
+            return false;
+        }
+
+        // Only allow address updates for Pending or Processing orders
+        if (order.Status != OrderStatus.Pending && order.Status != OrderStatus.Processing)
+        {
+            _logger.LogWarning("Cannot update address for order {OrderId} with status {Status}", orderId, order.Status);
+            throw new InvalidOperationException(
+                $"Cannot update address for order with status '{order.Status}'. Address can only be updated for Pending or Processing orders.");
+        }
+
+        // Validate that the address exists and is active
+        var addressExists = await _db.Addresses
+            .AnyAsync(a => a.Id == addressId && a.IsActive, ct);
+
+        if (!addressExists)
+        {
+            throw new InvalidOperationException($"Address with ID {addressId} not found or inactive");
+        }
+
+        var oldAddressId = order.AddressId;
+        order.AddressId = addressId;
+        order.Updated = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync(ct);
+
+        _logger.LogInformation("Order {OrderId} address updated from {OldAddressId} to {NewAddressId}",
+            orderId, oldAddressId, addressId);
+        return true;
     }
 }

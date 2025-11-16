@@ -24,6 +24,7 @@ namespace DataAccessLayer.Models
         public int? UserId { get; set; }
 
         [ForeignKey(nameof(UserId))] public virtual User? User { get; set; }
+        public bool IsDefault { get; set; } = false;
 
         // Navigation property for Orders that use this address
         public virtual ICollection<Order> Orders { get; set; } = new List<Order>();

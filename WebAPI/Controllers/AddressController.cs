@@ -61,5 +61,96 @@ namespace MusicoStore.Controllers
                 return BadRequest(ex.Message);
             }
         }
+
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Update(int id, [FromBody] AddressUpdateModel model, CancellationToken ct = default)
+        {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
+            try
+            {
+                var dto = AddressApiMapper.ToUpdateDto(model);
+                var resultId = await _addressService.UpdateAsync(id, dto, ct);
+
+                if (resultId != id)
+                {
+                    // New address was created
+                    return Ok(new {
+                        message = "Address updated successfully",
+                        newAddressId = resultId,
+                        addressReplaced = true
+                    });
+                }
+                else
+                {
+                    // Existing address was updated
+                    return Ok(new {
+                        message = "Address updated successfully",
+                        addressId = resultId,
+                        addressReplaced = false
+                    });
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Error updating address {AddressId}", id);
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> SoftDelete(int id, CancellationToken ct = default)
+        {
+            try
+            {
+                var success = await _addressService.SoftDeleteAsync(id, ct);
+                return success ? NoContent() : NotFound();
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Error deleting address {AddressId}", id);
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpGet("user/{userId:int}")]
+        public async Task<IActionResult> GetUserAddresses(int userId, CancellationToken ct = default)
+        {
+            var dtos = await _addressService.GetUserAddressesAsync(userId, ct);
+            var result = AddressApiMapper.ToModelList(dtos);
+
+            return Ok(result);
+        }
+
+        [HttpGet("user/{userId:int}/default")]
+        public async Task<IActionResult> GetDefaultAddress(int userId, CancellationToken ct = default)
+        {
+            var dto = await _addressService.GetDefaultAddressAsync(userId, ct);
+            if (dto == null)
+            {
+                return NotFound(new { message = "No default address found for user" });
+            }
+
+            var model = AddressApiMapper.ToModel(dto);
+            return Ok(model);
+        }
+
+        [HttpPatch("user/{userId:int}/default/{addressId:int}")]
+        public async Task<IActionResult> SetDefaultAddress(int userId, int addressId, CancellationToken ct = default)
+        {
+            try
+            {
+                var success = await _addressService.SetDefaultAddressAsync(userId, addressId, ct);
+                return success ? NoContent() : NotFound();
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Error setting default address {AddressId} for user {UserId}", addressId, userId);
+                return BadRequest(ex.Message);
+            }
+        }
     }
 }
