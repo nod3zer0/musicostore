@@ -63,18 +63,18 @@ namespace BusinessLayer.Services.Image
                 if (string.IsNullOrWhiteSpace(fileName))
                 {
                     _logger.LogWarning("Could not extract filename from url: {Url}", url);
-                    return false;
+                    return Task.FromResult(false);
                 }
 
                 // Find the image by matching the FilePath
                 var images = _uow.ImageRepository.GetAll();
-                var img = images.FirstOrDefault(i => 
+                var img = images.FirstOrDefault(i =>
                     Path.GetFileName(i.FilePath).Equals(fileName, StringComparison.OrdinalIgnoreCase));
-                
+
                 if (img is null)
                 {
                     _logger.LogInformation("Image with filename {FileName} not found for deletion (url: {Url})", fileName, url);
-                    return false;
+                    return Task.FromResult(false);
                 }
 
                 _uow.ImageRepository.Delete(img);
