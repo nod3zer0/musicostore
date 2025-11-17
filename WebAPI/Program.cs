@@ -1,5 +1,6 @@
 using BusinessLayer.Services.Address;
 using BusinessLayer.Services.AuditLog;
+using BusinessLayer.Services.Category;
 using BusinessLayer.Services.Image;
 using BusinessLayer.Services.Manufacturer;
 using BusinessLayer.Services.Order;
@@ -116,6 +117,7 @@ Directory.CreateDirectory(imagesFolderPath);
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IManufacturerService, ManufacturerService>();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
