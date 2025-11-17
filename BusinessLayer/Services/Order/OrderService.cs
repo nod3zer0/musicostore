@@ -132,7 +132,7 @@ public class OrderService : IOrderService
             {
                 var product = products[item.ProductId];
 
-                var orderItem = new OrderItem
+                var orderItem = new DataAccessLayer.Models.OrderItem
                 {
                     OrderId = order.Id,
                     ProductId = item.ProductId,

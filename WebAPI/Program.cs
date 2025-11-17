@@ -4,6 +4,7 @@ using BusinessLayer.Services.Category;
 using BusinessLayer.Services.Image;
 using BusinessLayer.Services.Manufacturer;
 using BusinessLayer.Services.Order;
+using BusinessLayer.Services.OrderItem;
 using BusinessLayer.Services.Products;
 using BusinessLayer.Services.User;
 using DataAccessLayer.Data;
@@ -120,6 +121,7 @@ builder.Services.AddScoped<IManufacturerService, ManufacturerService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IOrderItemService, OrderItemService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IUserService, UserService>();
 
