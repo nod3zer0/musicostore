@@ -12,12 +12,12 @@ namespace DataAccessLayer.Models
     {
         [MinLength(1)]
         [MaxLength(100)]
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
         [MaxLength(500)]
         public string? Description { get; set; }
         public decimal Price { get; set; }
         public int Stock { get; set; }
-        public string ImageUrl { get; set; }
+        public string ImageUrl { get; set; } = string.Empty;
         public int ManufacturerId { get; set; }
 
         [ForeignKey(nameof(ManufacturerId))]

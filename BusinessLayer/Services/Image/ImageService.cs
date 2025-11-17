@@ -17,14 +17,14 @@ namespace BusinessLayer.Services.Image
             _logger = logger;
         }
 
-        public async Task<string> SaveImageAsync(IFormFile? file, CancellationToken ct)
+        public Task<string> SaveImageAsync(IFormFile? file, CancellationToken ct)
         {
             try
             {
                 var image = ImageMapper.ToEntity(file);
                 if (image == null || file == null)
                 {
-                    return string.Empty;
+                    return Task.FromResult(string.Empty);
                 }
 
                 var ext = Path.GetExtension(file.FileName);
@@ -39,21 +39,21 @@ namespace BusinessLayer.Services.Image
                 _uow.Commit();
 
                 var fileName = Path.GetFileName(image.FilePath);
-                return $"/files/{fileName}";
+                return Task.FromResult($"/files/{fileName}");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to save image file");
                 _uow.Rollback();
-                return string.Empty;
+                return Task.FromResult(string.Empty);
             }
         }
 
-        public async Task<bool> DeleteImageByUrlAsync(string? url)
+        public Task<bool> DeleteImageByUrlAsync(string? url)
         {
             if (string.IsNullOrWhiteSpace(url))
             {
-                return false;
+                return Task.FromResult(false);
             }
 
             try
@@ -62,25 +62,25 @@ namespace BusinessLayer.Services.Image
                 if (id is null)
                 {
                     _logger.LogWarning("Could not parse image id from url: {Url}", url);
-                    return false;
+                    return Task.FromResult(false);
                 }
 
                 var img = _uow.ImageRepository.GetById(id.Value);
                 if (img is null)
                 {
                     _logger.LogInformation("Image with id {Id} not found for deletion (url: {Url})", id, url);
-                    return false;
+                    return Task.FromResult(false);
                 }
 
                 _uow.ImageRepository.Delete(img);
                 _uow.Commit();
-                return true;
+                return Task.FromResult(true);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to delete existing image file: {Url}", url);
                 _uow.Rollback();
-                return false;
+                return Task.FromResult(false);
             }
         }
 

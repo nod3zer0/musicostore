@@ -330,8 +330,9 @@ namespace Tests.Services
             await _categoryService.SoftDeleteAsync(category.Id, CancellationToken.None);
 
             var updated = await _dbContext.Categories.FindAsync(category.Id);
+            Assert.NotNull(updated);
             Assert.True(updated.Updated > oldTime);
-        }      
+        }
 
         [Fact]
         public async Task GetActiveDetailAsync_ReturnsParentAndSubcategories()
@@ -374,7 +375,7 @@ namespace Tests.Services
             Assert.Equal(2, result.SubCategories!.Count);
         }
 
-        
+
         [Fact]
         public async Task UpdateAsync_SettingCategoryAsOwnParent_ReturnsFalse()
         {
@@ -392,7 +393,7 @@ namespace Tests.Services
             var dto = new CategoryUpdateDTO
             {
                 Name = "Self",
-                ParentCategoryID = category.Id 
+                ParentCategoryID = category.Id
             };
 
             // Act
@@ -401,7 +402,7 @@ namespace Tests.Services
             // Assert
             Assert.False(result);
         }
-        
+
 
         [Fact]
         public async Task CompleteLifecycle_WorksAsExpected()
