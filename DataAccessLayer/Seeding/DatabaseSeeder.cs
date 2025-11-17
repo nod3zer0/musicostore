@@ -81,6 +81,7 @@ namespace DataAccessLayer.Seeding
                 .RuleFor(a => a.City, f => f.Address.City())
                 .RuleFor(a => a.State, f => f.Address.State())
                 .RuleFor(a => a.PostCode, f => r.Next(10000, 99999))
+                .RuleFor(a => a.IsDefault, false)
                 .RuleFor(a => a.Created, f => now.AddDays(-f.Random.Int(1, 30)))
                 .RuleFor(a => a.IsActive, true);
 
@@ -92,6 +93,7 @@ namespace DataAccessLayer.Seeding
             {
                 var address = addressFaker.Generate();
                 address.Id = 10 + i;
+                address.UserId = users[i].Id; // Assign to users
                 address.Created = now.AddDays(-r.Next(30,60));
                 addresses.Add(address);
             }
@@ -141,7 +143,44 @@ namespace DataAccessLayer.Seeding
             context.Orders.AddRange(orders);
             await context.SaveChangesAsync();
 
-            // 7. Seed ProductCategories
+            // 7. Seed OrderItems
+            var orderItems = new List<OrderItem>
+            {
+                // Order 10 items
+                new OrderItem
+                {
+                    OrderId = 10,
+                    ProductId = products[0].Id,
+                    Quantity = 1,
+                    PriceAtPurchase = 699.99m,
+                    Created = now.AddDays(-10),
+                    IsActive = true
+                },
+                // Order 11 items
+                new OrderItem
+                {
+                    OrderId = 11,
+                    ProductId = products[1].Id,
+                    Quantity = 2,
+                    PriceAtPurchase = 699.99m,
+                    Created = now.AddDays(-5),
+                    IsActive = true
+                },
+                // Order 12 items
+                new OrderItem
+                {
+                    OrderId = 12,
+                    ProductId = products[2].Id,
+                    Quantity = 1,
+                    PriceAtPurchase = 699.99m,
+                    Created = now.AddDays(-2),
+                    IsActive = true
+                }
+            };
+            context.OrderItems.AddRange(orderItems);
+            await context.SaveChangesAsync();
+
+            // 8. Seed ProductCategories
             var pcId = 1;
 
             // Assign each product to 2 random categories
