@@ -1,5 +1,10 @@
-﻿using BusinessLayer.DTOs.Product;
+﻿using BusinessLayer.DTOs.AuditLog;
+using BusinessLayer.DTOs.Product;
+using BusinessLayer.QueryObjects.Product;
+using BusinessLayer.Services.AuditLog;
+using BusinessLayer.Services.Image;
 using DataAccessLayer.Data;
+using DataAccessLayer.Models;
 using Infrastructure;
 using Infrastructure.Models;
 using Microsoft.AspNetCore.Http;
@@ -11,68 +16,31 @@ namespace BusinessLayer.Services.Products
     public class ProductService : IProductService
     {
         private readonly MusicoStoreDBContext _db;
-        private readonly IUnitOfWork _uow;
         private readonly ILogger<ProductService> _logger;
+        private readonly IImageService _imageService;
+        private readonly IAuditLogService _auditLogService;
 
-        public ProductService(MusicoStoreDBContext db, IUnitOfWork uow, ILogger<ProductService> logger)
+        public ProductService(
+            MusicoStoreDBContext db, 
+            ILogger<ProductService> logger, 
+            IImageService imageService, 
+            IAuditLogService auditLogService)
         {
             _db = db;
-            _uow = uow;
             _logger = logger;
+            _imageService = imageService;
+            _auditLogService = auditLogService;
         }
 
         public async Task<IReadOnlyList<ProductDTO>> GetAllAsync(
-            string? name,
-            string? description,
-            decimal? minPrice,
-            decimal? maxPrice,
-            int? manufacturerId,
-            string? manufacturer,
-            ICollection<int>? categoryIds,
-            bool onlyInStock,
-            bool onlyActive,
+            ProductFilterDTO filter,
             CancellationToken ct)
         {
-            var q = _db.Products
-                .AsNoTracking()
-                .Include(p => p.Manufacturer)
-                .AsQueryable();
+            var query = ProductQueryBuilder.BuildQuery(_db.Products, filter)
+                .Include(p => p.Manufacturer);
 
-            if (onlyActive)
-                q = q.Where(p => p.IsActive);
 
-            if (!string.IsNullOrWhiteSpace(name))
-            {
-                var n = name.Trim();
-                q = q.Where(p => p.Name.Contains(n));
-            }
-
-            if (!string.IsNullOrWhiteSpace(description))
-            {
-                var d = description.Trim();
-                q = q.Where(p => p.Description != null && p.Description.Contains(d));
-            }
-
-            if (minPrice.HasValue) q = q.Where(p => p.Price >= minPrice.Value);
-            if (maxPrice.HasValue) q = q.Where(p => p.Price <= maxPrice.Value);
-
-            if (manufacturerId.HasValue) q = q.Where(p => p.ManufacturerId == manufacturerId.Value);
-
-            if (!string.IsNullOrWhiteSpace(manufacturer))
-            {
-                var m = manufacturer.Trim();
-                q = q.Where(p => p.Manufacturer != null && p.Manufacturer.Name.Contains(m));
-            }
-
-            if (categoryIds?.Count > 0)
-            {
-                q = q.Where(p => p.ProductCategories != null && p.ProductCategories.Any(pc => categoryIds.Contains(pc.CategoryID)));
-            }
-
-            if (onlyInStock)
-                q = q.Where(p => p.Stock > 0);
-
-            var items = await q
+            var items = await query
                 .OrderBy(p => p.Id)
                 .Select(p => ProductMapper.ToDto(p))
                 .ToListAsync(ct);
@@ -92,187 +60,117 @@ namespace BusinessLayer.Services.Products
 
         public async Task<int> CreateAsync(ProductCreateDTO dto, CancellationToken ct)
         {
-            var imageUrl = await SaveImageAsync(dto.Image, ct);
+            await using var transaction = await _db.Database.BeginTransactionAsync(ct);
 
-            var entity = ProductMapper.FromCreateDto(dto, imageUrl);
-            _db.Products.Add(entity);
-            await _db.SaveChangesAsync(ct);
-
-            // Add product categories
-            if (dto.CategoryIds != null && dto.CategoryIds.Any())
+            try
             {
-                foreach (var categoryId in dto.CategoryIds)
+                var imageUrl = await _imageService.SaveImageAsync(dto.Image, ct);
+
+                var entity = ProductMapper.FromCreateDto(dto, imageUrl);
+                _db.Products.Add(entity);
+                await _db.SaveChangesAsync(ct); // potřebujeme Id produktu
+
+                if (dto.CategoryIds != null && dto.CategoryIds.Any())
                 {
-                    var productCategory = new DataAccessLayer.Models.ProductCategory
+                    var productCategories = dto.CategoryIds.Select(cid => new ProductCategory
                     {
                         ProductID = entity.Id,
-                        CategoryID = categoryId,
+                        CategoryID = cid,
                         Created = DateTime.UtcNow,
                         IsActive = true
-                    };
-                    _db.ProductCategories.Add(productCategory);
-                }
-                await _db.SaveChangesAsync(ct);
-            }
+                    });
 
-            return entity.Id;
+                    _db.ProductCategories.AddRange(productCategories);
+                }
+
+                await _db.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+
+                return entity.Id;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync(ct);
+                _logger.LogError(ex, "Failed to create product");
+                throw;
+            }
         }
 
-        public async Task<bool> UpdateAsync(int id, ProductUpdateDTO dto, CancellationToken ct)
+        public async Task<bool> UpdateAsync(int id, ProductUpdateDTO dto, bool allowInactive, CancellationToken ct)
         {
-            var entity = await _db.Products.FirstOrDefaultAsync(p => p.Id == id && p.IsActive, ct);
-            if (entity is null) return false;
+            var entity = await _db.Products
+                .Include(p => p.ProductCategories)
+                .Where(p => p.Id == id && (allowInactive || p.IsActive))
+                .FirstOrDefaultAsync(ct);
+
+            if (entity is null)
+            {
+                return false;
+            }
+
+            var beforeJson = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                entity.Id,
+                entity.Name,
+                entity.Description,
+                entity.Price,
+                entity.Stock,
+                entity.ImageUrl,
+                entity.ManufacturerId,
+                Categories = entity.ProductCategories?.Select(pc => pc.CategoryID).ToList()
+            });
 
             string? newImageUrl = null;
+
             if (dto.Image is not null)
             {
-                TryDeleteExistingFile(entity.ImageUrl);
-
-                newImageUrl = await SaveImageAsync(dto.Image, ct);
+                await _imageService.DeleteImageByUrlAsync(entity.ImageUrl);
+                newImageUrl = await _imageService.SaveImageAsync(dto.Image, ct);
             }
 
             ProductMapper.ApplyUpdate(entity, dto, newImageUrl);
 
-            // Update product categories
             if (dto.CategoryIds != null)
             {
-                // Get existing product categories
-                var existingCategories = await _db.ProductCategories
-                    .Where(pc => pc.ProductID == id)
-                    .ToListAsync(ct);
+                _db.ProductCategories.RemoveRange(entity.ProductCategories ?? Enumerable.Empty<ProductCategory>());
 
-                // Soft delete categories that are no longer in the list
-                foreach (var existing in existingCategories)
+                var newRelations = dto.CategoryIds.Select(cid => new ProductCategory
                 {
-                    if (!dto.CategoryIds.Contains(existing.CategoryID))
-                    {
-                        existing.IsActive = false;
-                        existing.Updated = DateTime.UtcNow;
-                    }
-                }
+                    ProductID = entity.Id,
+                    CategoryID = cid,
+                    Created = DateTime.UtcNow,
+                    IsActive = true
+                });
 
-                // Add new categories
-                foreach (var categoryId in dto.CategoryIds)
-                {
-                    var existing = existingCategories.FirstOrDefault(pc => pc.CategoryID == categoryId);
-                    if (existing == null)
-                    {
-                        var productCategory = new DataAccessLayer.Models.ProductCategory
-                        {
-                            ProductID = id,
-                            CategoryID = categoryId,
-                            Created = DateTime.UtcNow,
-                            IsActive = true
-                        };
-                        _db.ProductCategories.Add(productCategory);
-                    }
-                    else if (!existing.IsActive)
-                    {
-                        // Reactivate if it was soft deleted
-                        existing.IsActive = true;
-                        existing.Updated = DateTime.UtcNow;
-                    }
-                }
+                _db.ProductCategories.AddRange(newRelations);
             }
 
             await _db.SaveChangesAsync(ct);
+
+            var logDto = new AuditLogCreateDTO
+            {
+                EntityId = entity.Id,
+                EditedBy = "system", // TODO: replace with Identity username
+                EntityJson = beforeJson
+            };
+
+            await _auditLogService.LogAsync(logDto, ct);
+
             return true;
         }
 
         public async Task<bool> SoftDeleteAsync(int id, CancellationToken ct)
         {
             var entity = await _db.Products.FirstOrDefaultAsync(p => p.Id == id && p.IsActive, ct);
-            if (entity is null) return false;
+            if (entity is null)
+            {
+                return false;
+            }
 
             entity.IsActive = false;
             entity.Updated = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
             return true;
-        }
-
-
-
-        private async Task<string> SaveImageAsync(IFormFile? file, CancellationToken ct)
-        {
-            if (file == null || file.Length == 0) return string.Empty;
-
-            try
-            {
-                using var ms = new MemoryStream();
-                await file.CopyToAsync(ms, ct);
-
-                var ext = Path.GetExtension(file.FileName);
-                
-                if (string.IsNullOrWhiteSpace(ext))
-                {
-                    ext = ".jpg";
-                }
-
-                var image = new Image
-                {
-                    Data = ms.ToArray(),
-                    FilePath = Guid.NewGuid().ToString() + ext
-                };
-
-                _uow.ImageRepository.Add(image);
-                _uow.Commit();
-
-                var fileName = Path.GetFileName(image.FilePath);
-
-                return $"/files/{fileName}";
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to save image file");
-                _uow.Rollback();
-                return string.Empty;
-            }
-        }
-
-        private void TryDeleteExistingFile(string? url)
-        {
-            if (string.IsNullOrWhiteSpace(url)) return;
-
-            try
-            {
-                var id = TryParseImageIdFromUrl(url);
-                if (id is null)
-                {
-                    _logger.LogWarning("Could not parse image id from url: {Url}", url);
-                    return;
-                }
-
-                var img = _uow.ImageRepository.GetById(id.Value);
-                if (img is null)
-                {
-                    _logger.LogInformation("Image with id {Id} not found for deletion (url: {Url})", id, url);
-                    return;
-                }
-
-                _uow.ImageRepository.Delete(img);
-                _uow.Commit();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to delete existing image file: {Url}", url);
-                _uow.Rollback();
-            }
-        }
-
-        private static int? TryParseImageIdFromUrl(string url)
-        {
-            try
-            {
-                var fileName = Path.GetFileName(url);
-                if (string.IsNullOrWhiteSpace(fileName)) return null;
-
-                var nameNoExt = Path.GetFileNameWithoutExtension(fileName);
-                return int.TryParse(nameNoExt, out var id) ? id : (int?)null;
-            }
-            catch
-            {
-                return null;
-            }
-        }
+        }     
     }
 }

@@ -1,245 +1,156 @@
-using System;
-using DataAccessLayer.Data;
-using DataAccessLayer.Models;
+using BusinessLayer.Services.Address;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using MusicoStore.Mappers;
+using MusicoStore.Models.Address;
 
 namespace MusicoStore.Controllers
 {
     [ApiController]
-    [Route("address")]
+    [Route("api/[controller]")]
     public class AddressController : Controller
     {
-        private readonly MusicoStoreDBContext _dbContext;
+        private readonly IAddressService _addressService;
+        private readonly ILogger<AddressController> _logger;
 
-        public AddressController(MusicoStoreDBContext dbContext)
+        public AddressController(IAddressService addressService, ILogger<AddressController> logger)
         {
-            _dbContext = dbContext;
+            _addressService = addressService;
+            _logger = logger;
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAllAddresses()
+        public async Task<IActionResult> GetAll([FromQuery] bool includeInactive = false, CancellationToken ct = default)
         {
-            var addresses = await _dbContext.Addresses
-                .AsNoTracking()
-                .Select(a => new
-                {
-                    a.Id,
-                    a.State,
-                    a.PostCode,
-                    a.City,
-                    a.Street,
-                    a.HouseNumber,
-                    a.Created,
-                    a.Updated,
-                    a.IsActive
-                })
-                .ToListAsync();
+            var dtos = await _addressService.GetAllAsync(includeInactive, ct);
+            var result = AddressApiMapper.ToModelList(dtos);
 
-            return Ok(addresses);
+            return Ok(result);
         }
 
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetAddressById(int id)
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetDetail(int id, CancellationToken ct = default)
         {
-            var address = await _dbContext.Addresses
-                .Include(a => a.Orders)
-                .Include(a => a.User)
-                .AsNoTracking()
-                .Where(a => a.Id == id)
-                .Select(a => new
-                {
-                    a.Id,
-                    a.State,
-                    a.PostCode,
-                    a.City,
-                    a.Street,
-                    a.HouseNumber,
-                    a.UserId,
-                    User = a.User != null ? new
-                    {
-                        a.User.Id,
-                        a.User.Username,
-                        a.User.Email,
-                        a.User.FirstName,
-                        a.User.LastName
-                    } : null,
-                    OrdersCount = a.Orders.Count(o => o.IsActive),
-                    RecentOrders = a.Orders
-                        .Where(o => o.IsActive)
-                        .OrderByDescending(o => o.OrderDate)
-                        .Take(5)
-                        .Select(o => new
-                        {
-                            o.Id,
-                            o.OrderDate,
-                            o.TotalAmount,
-                            o.Status
-                        }),
-                    a.Created,
-                    a.Updated,
-                    a.IsActive
-                })
-                .FirstOrDefaultAsync();
-
-            if (address == null)
+            var dto = await _addressService.GetAsync(id, ct);
+            if (dto is null)
             {
-                return NotFound($"Address with id {id} not found");
+                return NotFound();
             }
+            var model = AddressApiMapper.ToModel(dto);
 
-            return Ok(address);
-        }
-
-        [HttpGet("{id}/orders")]
-        public async Task<IActionResult> GetAddressOrders(int id)
-        {
-            var address = await _dbContext.Addresses
-                .Include(a => a.Orders)
-                    .ThenInclude(o => o.OrderItems)
-                        .ThenInclude(oi => oi.Product)
-                .AsNoTracking()
-                .FirstOrDefaultAsync(a => a.Id == id && a.IsActive);
-
-            if (address == null)
-            {
-                return NotFound($"Address with id {id} not found");
-            }
-
-            var orders = address.Orders
-                .Where(o => o.IsActive)
-                .OrderByDescending(o => o.OrderDate)
-                .Select(o => new
-                {
-                    o.Id,
-                    o.OrderDate,
-                    o.TotalAmount,
-                    o.Status,
-                    o.UserId,
-                    ItemsCount = o.OrderItems.Count,
-                    OrderItems = o.OrderItems.Select(oi => new
-                    {
-                        oi.Id,
-                        oi.Quantity,
-                        oi.PriceAtPurchase,
-                        Product = new
-                        {
-                            oi.Product!.Id,
-                            oi.Product.Name,
-                            oi.Product.Price
-                        }
-                    })
-                })
-                .ToList();
-
-            return Ok(orders);
-        }
-
-        [HttpGet("active")]
-        public async Task<IActionResult> GetActiveAddresses()
-        {
-            var addresses = await _dbContext.Addresses
-                .AsNoTracking()
-                .Where(a => a.IsActive)
-                .Select(a => new
-                {
-                    a.Id,
-                    a.State,
-                    a.PostCode,
-                    a.City,
-                    a.Street,
-                    a.HouseNumber,
-                    a.Created,
-                    a.Updated,
-                    a.IsActive
-                })
-                .ToListAsync();
-
-            return Ok(addresses);
+            return Ok(model);
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreateAddress([FromBody] CreateAddressRequest request)
+        public async Task<IActionResult> Create([FromBody] AddressCreateModel model, CancellationToken ct = default)
         {
             if (!ModelState.IsValid)
             {
-                return BadRequest(ModelState);
+                return ValidationProblem(ModelState);
             }
 
-            var address = new Address
+            try
             {
-                State = request.State,
-                PostCode = request.PostCode,
-                City = request.City,
-                Street = request.Street,
-                HouseNumber = request.HouseNumber,
-                Created = DateTime.Now,
-                IsActive = true
-            };
+                var dto = AddressApiMapper.ToCreateDto(model);
+                var id = await _addressService.CreateAsync(dto, ct);
 
-            _dbContext.Addresses.Add(address);
-            await _dbContext.SaveChangesAsync();
-
-            return CreatedAtAction(nameof(GetAddressById), new { id = address.Id }, address);
+                return CreatedAtAction(nameof(GetDetail), new { id }, new { id });
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Validation error creating address");
+                return BadRequest(ex.Message);
+            }
         }
 
-        [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateAddress(int id, [FromBody] UpdateAddressRequest request)
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Update(int id, [FromBody] AddressUpdateModel model, CancellationToken ct = default)
         {
             if (!ModelState.IsValid)
             {
-                return BadRequest(ModelState);
+                return ValidationProblem(ModelState);
             }
 
-            var address = await _dbContext.Addresses.FindAsync(id);
-            if (address == null)
+            try
             {
-                return NotFound($"Address with id {id} not found");
+                var dto = AddressApiMapper.ToUpdateDto(model);
+                var resultId = await _addressService.UpdateAsync(id, dto, ct);
+
+                if (resultId != id)
+                {
+                    // New address was created
+                    return Ok(new {
+                        message = "Address updated successfully",
+                        newAddressId = resultId,
+                        addressReplaced = true
+                    });
+                }
+                else
+                {
+                    // Existing address was updated
+                    return Ok(new {
+                        message = "Address updated successfully",
+                        addressId = resultId,
+                        addressReplaced = false
+                    });
+                }
             }
-
-            address.State = request.State;
-            address.PostCode = request.PostCode;
-            address.City = request.City;
-            address.Street = request.Street;
-            address.HouseNumber = request.HouseNumber;
-            address.Updated = DateTime.Now;
-
-            await _dbContext.SaveChangesAsync();
-
-            return Ok(address);
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Error updating address {AddressId}", id);
+                return BadRequest(ex.Message);
+            }
         }
 
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteAddress(int id)
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> SoftDelete(int id, CancellationToken ct = default)
         {
-            var address = await _dbContext.Addresses.FindAsync(id);
-            if (address == null)
+            try
             {
-                return NotFound($"Address with id {id} not found");
+                var success = await _addressService.SoftDeleteAsync(id, ct);
+                return success ? NoContent() : NotFound();
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Error deleting address {AddressId}", id);
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpGet("user/{userId:int}")]
+        public async Task<IActionResult> GetUserAddresses(int userId, CancellationToken ct = default)
+        {
+            var dtos = await _addressService.GetUserAddressesAsync(userId, ct);
+            var result = AddressApiMapper.ToModelList(dtos);
+
+            return Ok(result);
+        }
+
+        [HttpGet("user/{userId:int}/default")]
+        public async Task<IActionResult> GetDefaultAddress(int userId, CancellationToken ct = default)
+        {
+            var dto = await _addressService.GetDefaultAddressAsync(userId, ct);
+            if (dto == null)
+            {
+                return NotFound(new { message = "No default address found for user" });
             }
 
-            address.IsActive = false;
-            address.Updated = DateTime.Now;
-            await _dbContext.SaveChangesAsync();
-
-            return NoContent();
+            var model = AddressApiMapper.ToModel(dto);
+            return Ok(model);
         }
-    }
 
-    public class CreateAddressRequest
-    {
-        public required string State { get; set; }
-        public int PostCode { get; set; }
-        public required string City { get; set; }
-        public required string Street { get; set; }
-        public required string HouseNumber { get; set; }
-    }
-
-    public class UpdateAddressRequest
-    {
-        public required string State { get; set; }
-        public int PostCode { get; set; }
-        public required string City { get; set; }
-        public required string Street { get; set; }
-        public required string HouseNumber { get; set; }
+        [HttpPatch("user/{userId:int}/default/{addressId:int}")]
+        public async Task<IActionResult> SetDefaultAddress(int userId, int addressId, CancellationToken ct = default)
+        {
+            try
+            {
+                var success = await _addressService.SetDefaultAddressAsync(userId, addressId, ct);
+                return success ? NoContent() : NotFound();
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Error setting default address {AddressId} for user {UserId}", addressId, userId);
+                return BadRequest(ex.Message);
+            }
+        }
     }
 }

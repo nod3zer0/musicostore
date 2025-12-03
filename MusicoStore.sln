@@ -15,6 +15,17 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Infrastructure", "Infrastru
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BusinessLayer", "BusinessLayer\BusinessLayer.csproj", "{3A99AA52-E960-4BD7-9DF3-B233102771D4}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tests", "Tests\Tests.csproj", "{9850C309-A87D-433A-BE52-F980AD7BCE65}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docker", "docker", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
+	ProjectSection(SolutionItems) = preProject
+		.env.example = .env.example
+		docker-compose.yml = docker-compose.yml
+		.env = .env
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MusicoStore.Identity", "MusicoStore.Identity\MusicoStore.Identity.csproj", "{A908216D-1EDB-4CBF-BB08-ED9FBB051E8C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -45,6 +56,14 @@ Global
 		{3A99AA52-E960-4BD7-9DF3-B233102771D4}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3A99AA52-E960-4BD7-9DF3-B233102771D4}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3A99AA52-E960-4BD7-9DF3-B233102771D4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9850C309-A87D-433A-BE52-F980AD7BCE65}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9850C309-A87D-433A-BE52-F980AD7BCE65}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9850C309-A87D-433A-BE52-F980AD7BCE65}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9850C309-A87D-433A-BE52-F980AD7BCE65}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A908216D-1EDB-4CBF-BB08-ED9FBB051E8C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A908216D-1EDB-4CBF-BB08-ED9FBB051E8C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A908216D-1EDB-4CBF-BB08-ED9FBB051E8C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A908216D-1EDB-4CBF-BB08-ED9FBB051E8C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

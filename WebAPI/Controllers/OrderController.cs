@@ -1,226 +1,137 @@
-using System;
-using DataAccessLayer.Data;
-using DataAccessLayer.Models;
+using BusinessLayer.Services.Order;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using MusicoStore.Mappers;
+using MusicoStore.Models.Order;
 
 namespace MusicoStore.Controllers
 {
     [ApiController]
-    [Route("order")]
+    [Route("api/[controller]")]
     public class OrderController : Controller
     {
-        private readonly MusicoStoreDBContext _dbContext;
+        private readonly IOrderService _orderService;
+        private readonly ILogger<OrderController> _logger;
 
-        public OrderController(MusicoStoreDBContext dbContext)
+        public OrderController(IOrderService orderService, ILogger<OrderController> logger)
         {
-            _dbContext = dbContext;
+            _orderService = orderService;
+            _logger = logger;
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAllOrders()
+        public async Task<IActionResult> GetAll([FromQuery] OrderFilterModel? filter, CancellationToken ct = default)
         {
-            var orders = await _dbContext.Orders
-                .Include(o => o.Address)
-                .Include(o => o.OrderItems)
-                    .ThenInclude(oi => oi.Product)
-                .Include(o => o.User)
-                .AsNoTracking()
-                .Select(o => new
-                {
-                    o.Id,
-                    o.OrderDate,
-                    o.TotalAmount,
-                    o.Status,
-                        o.Created,
-                        o.Updated,
-                        o.IsActive,
-                    o.UserId,
-                    User = o.User != null ? new
-                    {
-                        o.User.Id,
-                        o.User.Username,
-                        o.User.Email,
-                        o.User.FirstName,
-                        o.User.LastName
-                    } : null,
-                    o.AddressId,
-                    Address = o.Address != null ? new
-                    {
-                        o.Address.Id,
-                        o.Address.State,
-                        o.Address.PostCode,
-                        o.Address.City,
-                        o.Address.Street,
-                        o.Address.HouseNumber,
-                        o.Address.IsActive
-                    } : null,
-                    OrderItems = o.OrderItems.Select(oi => new
-                    {
-                        oi.Id,
-                        oi.Quantity,
-                        oi.PriceAtPurchase,
-                        oi.ProductId,
-                        Product = oi.Product != null ? new
-                        {
-                            oi.Product.Id,
-                            oi.Product.Name,
-                            oi.Product.Description,
-                            oi.Product.Price
-                        } : null
-                    }),
-                })
-                .ToListAsync();
+            var filterDto = filter != null ? OrderApiMapper.ToFilterDto(filter) : new();
+            var dtos = await _orderService.GetAllAsync(filterDto, ct);
+            var result = OrderApiMapper.ToModelList(dtos);
 
-            return Ok(orders);
+            return Ok(result);
         }
 
-        [HttpGet("{id}")]
-        public async System.Threading.Tasks.Task<IActionResult> GetOrderById(int id)
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetDetail(int id, CancellationToken ct = default)
         {
-            var order = await _dbContext.Orders
-                .Include(o => o.Address)
-                .Include(o => o.OrderItems)
-                    .ThenInclude(oi => oi.Product)
-                .Include(o => o.User)
-                .AsNoTracking()
-                .Where(o => o.Id == id)
-                .Select(o => new
-                {
-                    o.Id,
-                    o.OrderDate,
-                    o.TotalAmount,
-                    o.Status,
-                        o.Created,
-                        o.Updated,
-                        o.IsActive,
-                    o.UserId,
-                    User = o.User != null ? new
-                    {
-                        o.User.Id,
-                        o.User.Username,
-                        o.User.Email,
-                        o.User.FirstName,
-                        o.User.LastName
-                    } : null,
-                    o.AddressId,
-                    Address = o.Address != null ? new
-                    {
-                        o.Address.Id,
-                        o.Address.State,
-                        o.Address.PostCode,
-                        o.Address.City,
-                        o.Address.Street,
-                        o.Address.HouseNumber
-                    } : null,
-                    OrderItems = o.OrderItems.Select(oi => new
-                    {
-                        oi.Id,
-                        oi.Quantity,
-                        oi.PriceAtPurchase,
-                        oi.ProductId,
-                        Product = oi.Product != null ? new
-                        {
-                            oi.Product.Id,
-                            oi.Product.Name,
-                            oi.Product.Description,
-                            oi.Product.Price,
-                            oi.Product.Stock
-                        } : null
-                    }),
-                })
-                .FirstOrDefaultAsync();
-
-            if (order == null)
+            var dto = await _orderService.GetDetailAsync(id, ct);
+            if (dto is null)
             {
-                return NotFound($"Order with id {id} not found");
+                return NotFound();
             }
+            var model = OrderApiMapper.ToDetailModel(dto);
 
-            return Ok(order);
+            return Ok(model);
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreateOrder([FromBody] CreateOrderRequest request)
+        public async Task<IActionResult> Create([FromBody] OrderCreateModel model, CancellationToken ct = default)
         {
             if (!ModelState.IsValid)
             {
-                return BadRequest(ModelState);
+                return ValidationProblem(ModelState);
             }
 
-            var order = new Order
+            try
             {
-                OrderDate = request.OrderDate,
-                TotalAmount = request.TotalAmount,
-                Status = request.Status,
-                 UserId = request.UserId,
-                AddressId = request.AddressId,
-                Created = DateTime.Now,
-                 Updated = DateTime.Now,
-                IsActive = true
-            };
+                var dto = OrderApiMapper.ToCreateDto(model);
+                var id = await _orderService.CreateAsync(dto, ct);
 
-            _dbContext.Orders.Add(order);
-            await _dbContext.SaveChangesAsync();
-
-            return CreatedAtAction(nameof(GetOrderById), new { id = order.Id }, order);
+                return CreatedAtAction(nameof(GetDetail), new { id }, new { id });
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Validation error creating order");
+                return BadRequest(ex.Message);
+            }
         }
 
-        [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateOrder(int id, [FromBody] UpdateOrderRequest request)
+        [HttpPatch("{id:int}/status")]
+        public async Task<IActionResult> UpdateStatus(
+            int id,
+            [FromBody] OrderUpdateModel model,
+            CancellationToken ct = default)
         {
             if (!ModelState.IsValid)
             {
-                return BadRequest(ModelState);
+                return ValidationProblem(ModelState);
             }
 
-            var order = await _dbContext.Orders.FindAsync(id);
-            if (order == null)
+            try
             {
-                return NotFound($"Order with id {id} not found");
+                var dto = OrderApiMapper.ToUpdateDto(model);
+                var ok = await _orderService.UpdateStatusAsync(id, dto, ct);
+
+                return ok ? NoContent() : NotFound();
             }
-
-            order.OrderDate = request.OrderDate;
-            order.TotalAmount = request.TotalAmount;
-            order.Status = request.Status;
-            order.AddressId = request.AddressId;
-            order.Updated = DateTime.Now;
-
-            await _dbContext.SaveChangesAsync();
-
-            return Ok(order);
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Invalid status transition for order {OrderId}", id);
+                return BadRequest(ex.Message);
+            }
         }
 
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteOrder(int id)
+        [HttpPost("{id:int}/cancel")]
+        public async Task<IActionResult> Cancel(int id, CancellationToken ct = default)
         {
-            var order = await _dbContext.Orders.FindAsync(id);
-            if (order == null)
+            var ok = await _orderService.CancelOrderAsync(id, ct);
+            return ok ? NoContent() : NotFound();
+        }
+
+        [HttpGet("user/{userId:int}")]
+        public async Task<IActionResult> GetUserOrders(int userId, CancellationToken ct = default)
+        {
+            var dtos = await _orderService.GetUserOrdersAsync(userId, ct);
+            var result = OrderApiMapper.ToModelList(dtos);
+
+            return Ok(result);
+        }
+
+        [HttpGet("user/{userId:int}/total")]
+        public async Task<IActionResult> GetUserTotalSpent(int userId, CancellationToken ct = default)
+        {
+            var total = await _orderService.GetUserTotalSpentAsync(userId, ct);
+            return Ok(new { userId, totalSpent = total });
+        }
+
+        [HttpPatch("{id:int}/address")]
+        public async Task<IActionResult> UpdateOrderAddress(
+            int id,
+            [FromBody] OrderAddressUpdateModel model,
+            CancellationToken ct = default)
+        {
+            if (!ModelState.IsValid)
             {
-                return NotFound($"Order with id {id} not found");
+                return ValidationProblem(ModelState);
             }
 
-            order.IsActive = false;
-            order.Updated = DateTime.Now;
-            await _dbContext.SaveChangesAsync();
-
-            return NoContent();
+            try
+            {
+                var success = await _orderService.UpdateOrderAddressAsync(id, model.AddressId, ct);
+                return success ? NoContent() : NotFound();
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Error updating address for order {OrderId}", id);
+                return BadRequest(ex.Message);
+            }
         }
-    }
-
-    public class CreateOrderRequest
-    {
-        public DateTime OrderDate { get; set; }
-           public decimal TotalAmount { get; set; }
-        public required string Status { get; set; }
-           public int? AddressId { get; set; }
-           public int UserId { get; set; }
-    }
-
-    public class UpdateOrderRequest
-    {
-        public DateTime OrderDate { get; set; }
-           public decimal TotalAmount { get; set; }
-        public required string Status { get; set; }
-           public int? AddressId { get; set; }
     }
 }

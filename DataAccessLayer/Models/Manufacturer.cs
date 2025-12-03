@@ -10,17 +10,17 @@ namespace DataAccessLayer.Models
     public class Manufacturer : BaseEntity
     {
         [Required, MaxLength(100)]
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
 
         [MaxLength(1000)]
         public string? Description { get; set; }
 
         [Required, MinLength(2)]
-        public string Country { get; set; }
+        public string Country { get; set; } = string.Empty;
 
         [MaxLength(2048)]
         [Url]
-        public string Website { get; set; }
+        public string Website { get; set; } = string.Empty;
 
         public virtual IEnumerable<Product>? Products { get; set; }
     }
