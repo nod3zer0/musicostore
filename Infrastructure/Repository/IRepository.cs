@@ -11,9 +11,10 @@ namespace Infrastructure.Repository
     {
         void Add(TEntity entity);
         void Delete(TEntity entity);
-        TEntity? GetById(int id);
-        IEnumerable<TEntity> GetAll();
-        void SaveChanges();
+        Task<TEntity?> GetByIdAsync(int id, CancellationToken ct = default);
+        Task<IEnumerable<TEntity>> GetAllAsync(CancellationToken ct = default);
+        Task SaveChangesAsync(CancellationToken ct = default);
+        void DiscardChanges();
     }
 }
 

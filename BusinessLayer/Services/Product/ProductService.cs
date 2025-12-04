@@ -124,7 +124,7 @@ namespace BusinessLayer.Services.Products
 
             if (dto.Image is not null)
             {
-                await _imageService.DeleteImageByUrlAsync(entity.ImageUrl);
+                await _imageService.DeleteImageByUrlAsync(entity.ImageUrl, ct);
                 newImageUrl = await _imageService.SaveImageAsync(dto.Image, ct);
             }
 

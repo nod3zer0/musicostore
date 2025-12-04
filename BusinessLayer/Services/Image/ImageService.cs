@@ -17,14 +17,14 @@ namespace BusinessLayer.Services.Image
             _logger = logger;
         }
 
-        public Task<string> SaveImageAsync(IFormFile? file, CancellationToken ct)
+        public async Task<string> SaveImageAsync(IFormFile? file, CancellationToken ct = default)
         {
             try
             {
                 var image = ImageMapper.ToEntity(file);
                 if (image == null || file == null)
                 {
-                    return Task.FromResult(string.Empty);
+                    return string.Empty;
                 }
 
                 var ext = Path.GetExtension(file.FileName);
@@ -36,24 +36,24 @@ namespace BusinessLayer.Services.Image
                 image.FilePath = Guid.NewGuid().ToString() + ext;
 
                 _uow.ImageRepository.Add(image);
-                _uow.Commit();
+                await _uow.Commit(ct);
 
                 var fileName = Path.GetFileName(image.FilePath);
-                return Task.FromResult($"/files/{fileName}");
+                return $"/files/{fileName}";
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to save image file");
                 _uow.Rollback();
-                return Task.FromResult(string.Empty);
+                return string.Empty;
             }
         }
 
-        public Task<bool> DeleteImageByUrlAsync(string? url)
+        public async Task<bool> DeleteImageByUrlAsync(string? url, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(url))
             {
-                return Task.FromResult(false);
+                return false;
             }
 
             try
@@ -63,29 +63,29 @@ namespace BusinessLayer.Services.Image
                 if (string.IsNullOrWhiteSpace(fileName))
                 {
                     _logger.LogWarning("Could not extract filename from url: {Url}", url);
-                    return Task.FromResult(false);
+                    return false;
                 }
 
                 // Find the image by matching the FilePath
-                var images = _uow.ImageRepository.GetAll();
+                var images = await _uow.ImageRepository.GetAllAsync(ct);
                 var img = images.FirstOrDefault(i =>
                     Path.GetFileName(i.FilePath).Equals(fileName, StringComparison.OrdinalIgnoreCase));
 
                 if (img is null)
                 {
                     _logger.LogInformation("Image with filename {FileName} not found for deletion (url: {Url})", fileName, url);
-                    return Task.FromResult(false);
+                    return false;
                 }
 
                 _uow.ImageRepository.Delete(img);
-                _uow.Commit();
-                return Task.FromResult(true);
+                await _uow.Commit(ct);
+                return true;
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to delete existing image file: {Url}", url);
                 _uow.Rollback();
-                return Task.FromResult(false);
+                return false;
             }
         }
     }

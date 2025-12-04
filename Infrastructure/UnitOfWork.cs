@@ -20,9 +20,12 @@ namespace Infrastructure
 
         public IRepository<Image> ImageRepository => _imageRepository ??= new ImageRepository(_imageParentPath);
 
-        public void Commit()
+        public async Task Commit(CancellationToken ct = default)
         {
-            _imageRepository?.SaveChanges();
+            if (_imageRepository != null)
+            {
+                await _imageRepository.SaveChangesAsync(ct);
+            }
         }
 
         public void Rollback()
