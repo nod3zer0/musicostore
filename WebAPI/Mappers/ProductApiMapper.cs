@@ -26,7 +26,9 @@ namespace MusicoStore.Mappers
         public static List<ProductModel> ToModelList(IEnumerable<ProductDTO> dtos)
         {
             if (dtos == null)
+            {
                 return new List<ProductModel>();
+            }
 
             return dtos.Select(ToModel).ToList();
         }
@@ -53,6 +55,29 @@ namespace MusicoStore.Mappers
                 IsActive = dto.IsActive
             };
         }
+
+        public static ProductBasicModel ToBasicModel(ProductBasicDTO dto)
+        {
+            if (dto == null)
+                return new ProductBasicModel();
+
+            return new ProductBasicModel
+            {
+                Id = dto.Id,
+                Name = dto.Name,
+                Price = dto.Price,
+                IsActive = dto.IsActive
+            };
+        }
+
+        public static List<ProductBasicModel> ToBasicModelList(IEnumerable<ProductBasicDTO> dtos)
+        {
+            if (dtos == null)
+                return new List<ProductBasicModel>();
+
+            return dtos.Select(ToBasicModel).ToList();
+        }
+
 
         /* ------- To DTOs ------- */
         public static ProductCreateDTO ToCreateDto(ProductCreateModel model)
