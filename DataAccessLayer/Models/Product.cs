@@ -4,6 +4,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
 namespace DataAccessLayer.Models
@@ -20,6 +21,7 @@ namespace DataAccessLayer.Models
         public string ImageUrl { get; set; } = string.Empty;
         public int ManufacturerId { get; set; }
 
+        [JsonIgnore]
         [ForeignKey(nameof(ManufacturerId))]
         public virtual Manufacturer? Manufacturer { get; set; }
 

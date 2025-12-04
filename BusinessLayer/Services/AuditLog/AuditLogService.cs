@@ -74,7 +74,8 @@ namespace BusinessLayer.Services.AuditLog
                 lastEditedBy: latest.EditedBy,
                 lastEditedAt: latest.EditedAt,
                 editCount: entries.Count,
-                lastSnapshotJson: latest.EntityJson
+                lastSnapshotJson: latest.EntityJson,
+                lastAction: latest.Action
             );
         }
     }

@@ -1,5 +1,6 @@
 ﻿using BusinessLayer.DTOs.AuditLog;
 using BusinessLayer.DTOs.Product;
+using BusinessLayer.Facades;
 using BusinessLayer.QueryObjects.Product;
 using BusinessLayer.Services.AuditLog;
 using BusinessLayer.Services.Image;
@@ -10,6 +11,7 @@ using Infrastructure.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System;
 
 namespace BusinessLayer.Services.Products
 {
@@ -17,19 +19,16 @@ namespace BusinessLayer.Services.Products
     {
         private readonly MusicoStoreDBContext _db;
         private readonly ILogger<ProductService> _logger;
-        private readonly IImageService _imageService;
-        private readonly IAuditLogService _auditLogService;
+        private readonly IProductFacade _facade;
 
         public ProductService(
-            MusicoStoreDBContext db, 
-            ILogger<ProductService> logger, 
-            IImageService imageService, 
-            IAuditLogService auditLogService)
+            MusicoStoreDBContext db,
+            ILogger<ProductService> logger,
+            IProductFacade facade)
         {
             _db = db;
             _logger = logger;
-            _imageService = imageService;
-            _auditLogService = auditLogService;
+            _facade = facade;
         }
 
         public async Task<IReadOnlyList<ProductDTO>> GetAllAsync(
@@ -64,11 +63,11 @@ namespace BusinessLayer.Services.Products
 
             try
             {
-                var imageUrl = await _imageService.SaveImageAsync(dto.Image, ct);
+                var imageUrl = await _facade.SaveImageAsync(dto.Image, ct);
 
                 var entity = ProductMapper.FromCreateDto(dto, imageUrl);
                 _db.Products.Add(entity);
-                await _db.SaveChangesAsync(ct); // potřebujeme Id produktu
+                await _db.SaveChangesAsync(ct);
 
                 if (dto.CategoryIds != null && dto.CategoryIds.Any())
                 {
@@ -85,6 +84,8 @@ namespace BusinessLayer.Services.Products
 
                 await _db.SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);
+
+                await AuditLog(entity, "Create", "unknown", ct);
 
                 return entity.Id;
             }
@@ -124,8 +125,8 @@ namespace BusinessLayer.Services.Products
 
             if (dto.Image is not null)
             {
-                await _imageService.DeleteImageByUrlAsync(entity.ImageUrl, ct);
-                newImageUrl = await _imageService.SaveImageAsync(dto.Image, ct);
+                await _facade.DeleteImageByUrlAsync(entity.ImageUrl, ct);
+                newImageUrl = await _facade.SaveImageAsync(dto.Image, ct);
             }
 
             ProductMapper.ApplyUpdate(entity, dto, newImageUrl);
@@ -147,14 +148,7 @@ namespace BusinessLayer.Services.Products
 
             await _db.SaveChangesAsync(ct);
 
-            var logDto = new AuditLogCreateDTO
-            {
-                EntityId = entity.Id,
-                EditedBy = "system", // TODO: replace with Identity username
-                EntityJson = beforeJson
-            };
-
-            await _auditLogService.LogAsync(logDto, ct);
+            await AuditLog(entity, "Update", "unknown", ct);
 
             return true;
         }
@@ -170,7 +164,27 @@ namespace BusinessLayer.Services.Products
             entity.IsActive = false;
             entity.Updated = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
+            await AuditLog(entity, "Delete", "unknown", ct);
             return true;
-        }     
+        }
+
+        private async Task AuditLog(Product product, string action, string author = "unknown", CancellationToken ct = default)
+        {
+            string entityJson = CreateProductSnapshot(product);
+            var logDto = new AuditLogCreateDTO
+            {
+                EntityId = product.Id,
+                EditedBy = author,
+                EntityJson = entityJson,
+                Action = action
+            };
+
+            await _facade.LogAsync(logDto, ct);
+        }
+
+        private string CreateProductSnapshot(Product entity)
+        {
+            return System.Text.Json.JsonSerializer.Serialize(entity);
+        }
     }
 }

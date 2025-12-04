@@ -51,7 +51,7 @@ public class ImageServiceTests
             img.Data.Length > 0)), Times.Once);
         
         // Verify commit was called
-        _uowMock.Verify(u => u.Commit(), Times.Once);
+        _uowMock.Verify(u => u.Commit(CancellationToken.None), Times.Once);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public class ImageServiceTests
         
         // Verify repository was never called
         _imageRepositoryMock.Verify(r => r.Add(It.IsAny<Image>()), Times.Never);
-        _uowMock.Verify(u => u.Commit(), Times.Never);
+        _uowMock.Verify(u => u.Commit(CancellationToken.None), Times.Never);
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public class ImageServiceTests
         
         // Verify repository Add was called twice
         _imageRepositoryMock.Verify(r => r.Add(It.IsAny<Image>()), Times.Exactly(2));
-        _uowMock.Verify(u => u.Commit(), Times.Exactly(2));
+        _uowMock.Verify(u => u.Commit(CancellationToken.None), Times.Exactly(2));
     }
 
     [Fact]
@@ -134,8 +134,8 @@ public class ImageServiceTests
             Data = new byte[] { 1, 2, 3 } 
         };
         
-        _imageRepositoryMock.Setup(r => r.GetAll())
-            .Returns(new[] { mockImage });
+        _imageRepositoryMock.Setup(r => r.GetAllAsync(CancellationToken.None))
+            .ReturnsAsync(new[] { mockImage });
 
         // Act
         var result = await _imageService.DeleteImageByUrlAsync(imageUrl);
@@ -146,7 +146,7 @@ public class ImageServiceTests
         // Verify repository delete was called
         _imageRepositoryMock.Verify(r => r.Delete(It.Is<Image>(img => 
             img.FilePath == mockImage.FilePath)), Times.Once);
-        _uowMock.Verify(u => u.Commit(), Times.Once);
+        _uowMock.Verify(u => u.Commit(CancellationToken.None), Times.Once);
     }
 
     [Fact]
@@ -167,8 +167,8 @@ public class ImageServiceTests
         // Arrange
         var nonExistentUrl = "/files/nonexistent-file.jpg";
         
-        _imageRepositoryMock.Setup(r => r.GetAll())
-            .Returns(Enumerable.Empty<Image>());
+        _imageRepositoryMock.Setup(r => r.GetAllAsync(CancellationToken.None))
+            .ReturnsAsync(Enumerable.Empty<Image>());
 
         // Act
         var result = await _imageService.DeleteImageByUrlAsync(nonExistentUrl);
@@ -214,8 +214,8 @@ public class ImageServiceTests
             Data = new byte[] { 1, 2, 3 } 
         };
         
-        _imageRepositoryMock.Setup(r => r.GetAll())
-            .Returns(new[] { mockImage });
+        _imageRepositoryMock.Setup(r => r.GetAllAsync(CancellationToken.None))
+            .ReturnsAsync(new[] { mockImage });
         
         var upperCaseUrl = "/files/TEST.JPG";
 
@@ -237,7 +237,7 @@ public class ImageServiceTests
         // Arrange
         var file = CreateMockFormFile("test.jpg", "image/jpeg", "content");
         
-        _uowMock.Setup(u => u.Commit())
+        _uowMock.Setup(u => u.Commit(CancellationToken.None))
             .Throws(new Exception("Database error"));
 
         // Act
@@ -271,10 +271,10 @@ public class ImageServiceTests
             Data = new byte[] { 1, 2, 3 } 
         };
         
-        _imageRepositoryMock.Setup(r => r.GetAll())
-            .Returns(new[] { mockImage });
+        _imageRepositoryMock.Setup(r => r.GetAllAsync(CancellationToken.None))
+            .ReturnsAsync(new[] { mockImage });
         
-        _uowMock.Setup(u => u.Commit())
+        _uowMock.Setup(u => u.Commit(CancellationToken.None))
             .Throws(new Exception("Delete failed"));
 
         // Act

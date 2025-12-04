@@ -23,7 +23,8 @@ namespace BusinessLayer.Mappers
                 EntityId = entity.EntityId,
                 EditedBy = entity.EditedBy,
                 EditedAt = entity.EditedAt,
-                EntityJson = entity.EntityJson
+                EntityJson = entity.EntityJson,
+                Action = entity.Action
             };
         }
 
@@ -32,7 +33,9 @@ namespace BusinessLayer.Mappers
             string lastEditedBy,
             DateTime lastEditedAt,
             int editCount,
-            string lastSnapshotJson)
+            string lastSnapshotJson,
+            string lastAction
+            )
         {
             return new AuditLogOverviewDTO
             {
@@ -40,7 +43,8 @@ namespace BusinessLayer.Mappers
                 LastEditedBy = lastEditedBy,
                 LastEditedAt = lastEditedAt,
                 ChangeCount = editCount,
-                LastEntityJson = lastSnapshotJson
+                LastEntityJson = lastSnapshotJson,
+                LastAction = lastAction
             };
         }
 
@@ -56,7 +60,8 @@ namespace BusinessLayer.Mappers
                 EntityId = dto.EntityId,
                 EditedBy = dto.EditedBy,
                 EntityJson = dto.EntityJson,
-                EditedAt = DateTime.UtcNow
+                EditedAt = DateTime.UtcNow,
+                Action = dto.Action
             };
         }
     }

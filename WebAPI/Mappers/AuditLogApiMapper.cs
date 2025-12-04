@@ -17,7 +17,8 @@ namespace MusicoStore.Mappers
                 EntityId = dto.EntityId,
                 EditedBy = dto.EditedBy,
                 EditedAt = dto.EditedAt,
-                PrevEntityStateJson = dto.EntityJson
+                PrevEntityStateJson = dto.EntityJson,
+                Action = dto.Action
             };
         }
 
@@ -32,7 +33,8 @@ namespace MusicoStore.Mappers
                 LastEditedBy = dto.LastEditedBy,
                 LastEditedAt = dto.LastEditedAt,
                 EditCount = dto.ChangeCount,
-                PrevEntityStateJson = dto.LastEntityJson
+                PrevEntityStateJson = dto.LastEntityJson,
+                LastAction = dto.LastAction
             };
         }
 

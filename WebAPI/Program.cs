@@ -1,3 +1,4 @@
+using BusinessLayer.Facades;
 using BusinessLayer.Services.Address;
 using BusinessLayer.Services.AuditLog;
 using BusinessLayer.Services.Category;
@@ -115,6 +116,7 @@ Directory.CreateDirectory(imagesFolderPath);
 
 // ********************************************
 // Service registrations
+builder.Services.AddScoped<IProductFacade, ProductFacade>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IManufacturerService, ManufacturerService>();

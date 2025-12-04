@@ -10,6 +10,7 @@ namespace BusinessLayer.DTOs.AuditLog
     {
         public int EntityId { get; set; }
         public string LastEditedBy { get; set; } = string.Empty;
+        public string LastAction { get; set; } = string.Empty;
         public DateTime LastEditedAt { get; set; }
         public int ChangeCount { get; set; }
         public string LastEntityJson { get; set; } = string.Empty;
