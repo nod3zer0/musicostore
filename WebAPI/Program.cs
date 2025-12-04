@@ -9,9 +9,11 @@ using BusinessLayer.Services.OrderItem;
 using BusinessLayer.Services.Products;
 using BusinessLayer.Services.User;
 using DataAccessLayer.Data;
+using DataAccessLayer.Models;
 using DataAccessLayer.Seeding;
 using Gelf.Extensions.Logging;
 using Infrastructure;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
@@ -98,6 +100,25 @@ builder.Services.AddDbContextFactory<MusicoStoreDBContext>(options =>
 
 });
 
+builder.Services
+    .AddIdentityCore<User>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+
+        options.Password.RequiredLength = 6;
+        options.Password.RequireDigit = true;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireLowercase = false;
+    })
+    .AddRoles<IdentityRole<int>>()
+    .AddEntityFrameworkStores<MusicoStoreDBContext>()
+    .AddSignInManager()
+    .AddDefaultTokenProviders();
+
+builder.Services.AddAuthentication();
+builder.Services.AddAuthorization();
+
 // change application setting ImagesFolderPath or set environment variable ImagesFolderPath
 var imagesFolderPath = builder.Configuration["ImagesFolderPath"] ?? "./Blobs/Images";
 
@@ -143,6 +164,8 @@ if (builder.Configuration.GetValue("ApplyMigrationsOnStartup", false))
 
         // Seed data using Bogus
         await DatabaseSeeder.SeedAsync(db);
+
+        await RoleInitializer.InitializeAsync(scope.ServiceProvider);
     }
 }
 
@@ -175,6 +198,7 @@ app.UseMiddleware<TokenAuthenticationMiddleware>();
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
