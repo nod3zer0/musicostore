@@ -1,3 +1,5 @@
+using BusinessLayer.DTOs.Product;
+
 namespace BusinessLayer.DTOs.OrderItem;
 
 public class OrderItemDetailDTO
@@ -6,7 +8,7 @@ public class OrderItemDetailDTO
     public int Quantity { get; set; }
     public decimal PriceAtPurchase { get; set; }
     public int ProductId { get; set; }
-    public OrderItemProductInfo? Product { get; set; }
+    public ProductDTO? Product { get; set; }
     public int OrderId { get; set; }
     public OrderItemOrderInfo? Order { get; set; }
     public DateTime Created { get; set; }
