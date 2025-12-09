@@ -28,6 +28,21 @@ namespace MusicoStore.Mappers
             return dtos.Select(ToModel).ToList();
         }
 
+        public static CategoryBasicModel ToBasicModel(CategoryBasicDTO dto)
+        {
+            if (dto == null)
+            {
+                return new CategoryBasicModel();
+            }
+
+            return new CategoryBasicModel
+            {
+                Id = dto.Id,
+                Name = dto.Name,
+                ProductCount = dto.ProductCount
+            };
+        }
+
         public static CategoryDetailModel ToDetailModel(CategoryDetailDTO dto)
         {
             if (dto == null)
@@ -41,21 +56,11 @@ namespace MusicoStore.Mappers
                 Name = dto.Name,
                 Description = dto.Description,
                 ParentCategory = dto.ParentCategory != null
-                    ? new CategoryBasicModel
-                    {
-                        Id = dto.ParentCategory.Id,
-                        Name = dto.ParentCategory.Name,
-                        ProductCount = dto.ParentCategory.ProductCount
-                    }
+                    ? ToBasicModel(dto.ParentCategory)
                     : null,
                 SubCategoryCount = dto.SubCategoryCount,
                 SubCategories = dto.SubCategories?
-                    .Select(sc => new CategoryBasicModel
-                    {
-                        Id = sc.Id,
-                        Name = sc.Name,
-                        ProductCount = sc.ProductCount
-                    })
+                    .Select(ToBasicModel)
                     .ToList(),
                 ProductCount = dto.ProductCount,
                 IsActive = dto.IsActive,

@@ -20,6 +20,21 @@ namespace BusinessLayer.Mappers
             };
         }
 
+        public static CategoryBasicDTO ToBasicDto(Category category)
+        {
+            if (category == null)
+            {
+                throw new ArgumentNullException(nameof(category));
+            }
+
+            return new CategoryBasicDTO
+            {
+                Id = category.Id,
+                Name = category.Name,
+                ProductCount = category.ProductCategories?.Count ?? 0
+            };
+        }
+
         public static CategoryDetailDTO ToDetailDto(Category category)
         {
             if (category == null)
@@ -33,24 +48,14 @@ namespace BusinessLayer.Mappers
                 Name = category.Name,
                 Description = category.Description,
                 ParentCategory = category.ParentCategory != null
-                    ? new CategoryBasicDTO
-                    {
-                        Id = category.ParentCategory.Id,
-                        Name = category.ParentCategory.Name,
-                        ProductCount = category.ParentCategory.ProductCategories?.Count ?? 0
-                    }
+                    ? ToBasicDto(category.ParentCategory)
                     : null,
 
                 // Hierarchy
                 SubCategoryCount = category.SubCategories?.Count ?? 0,
                 SubCategories = category.SubCategories?
                     .Where(sc => sc.IsActive)
-                    .Select(sc => new CategoryBasicDTO
-                    {
-                        Id = sc.Id,
-                        Name = sc.Name,
-                        ProductCount = sc.ProductCategories?.Count ?? 0
-                    })
+                    .Select(ToBasicDto)
                     .ToList(),
 
                 // Products
