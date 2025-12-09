@@ -51,7 +51,7 @@ public static class OrderMapper
                     Quantity = oi.Quantity,
                     PriceAtPurchase = oi.PriceAtPurchase
                 })
-                .ToList() ?? new List<OrderItemDTO>(),
+                .ToList() ?? [],
             Created = order.Created,
             Updated = order.Updated,
             IsActive = order.IsActive
