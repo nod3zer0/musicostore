@@ -71,6 +71,37 @@ public class ProductServiceTests : IDisposable
 
         _context.Manufacturers.AddRange(manufacturer1, manufacturer2);
 
+        // Add categories for primary category support
+        var categories = new[]
+        {
+            new Category
+            {
+                Id = 1,
+                Name = "Guitars",
+                Description = "String instruments",
+                Created = DateTime.UtcNow,
+                IsActive = true
+            },
+            new Category
+            {
+                Id = 2,
+                Name = "Electric",
+                Description = "Electric instruments",
+                Created = DateTime.UtcNow,
+                IsActive = true
+            },
+            new Category
+            {
+                Id = 3,
+                Name = "Acoustic",
+                Description = "Acoustic instruments",
+                Created = DateTime.UtcNow,
+                IsActive = true
+            }
+        };
+
+        _context.Categories.AddRange(categories);
+
         var products = new[]
         {
             new Product
@@ -81,6 +112,7 @@ public class ProductServiceTests : IDisposable
                 Price = 1200.00m,
                 Stock = 10,
                 ManufacturerId = 1,
+                PrimaryCategoryId = 2,
                 ImageUrl = "guitar.jpg",
                 Created = DateTime.UtcNow,
                 IsActive = true
@@ -93,6 +125,7 @@ public class ProductServiceTests : IDisposable
                 Price = 800.00m,
                 Stock = 5,
                 ManufacturerId = 2,
+                PrimaryCategoryId = 2,
                 ImageUrl = "bass.jpg",
                 Created = DateTime.UtcNow,
                 IsActive = true
@@ -105,6 +138,7 @@ public class ProductServiceTests : IDisposable
                 Price = 500.00m,
                 Stock = 0,
                 ManufacturerId = 1,
+                PrimaryCategoryId = 3,
                 ImageUrl = "acoustic.jpg",
                 Created = DateTime.UtcNow,
                 IsActive = true
@@ -117,6 +151,7 @@ public class ProductServiceTests : IDisposable
                 Price = 100.00m,
                 Stock = 20,
                 ManufacturerId = 1,
+                PrimaryCategoryId = 1,
                 ImageUrl = "inactive.jpg",
                 Created = DateTime.UtcNow,
                 IsActive = false
@@ -124,6 +159,20 @@ public class ProductServiceTests : IDisposable
         };
 
         _context.Products.AddRange(products);
+
+        // Add ProductCategories to link products with categories
+        var productCategories = new[]
+        {
+            new ProductCategory { Id = 1, ProductID = 1, CategoryID = 2, Created = DateTime.UtcNow, IsActive = true }, // Electric Guitar -> Electric
+            new ProductCategory { Id = 2, ProductID = 1, CategoryID = 1, Created = DateTime.UtcNow, IsActive = true }, // Electric Guitar -> Guitars
+            new ProductCategory { Id = 3, ProductID = 2, CategoryID = 2, Created = DateTime.UtcNow, IsActive = true }, // Bass Guitar -> Electric
+            new ProductCategory { Id = 4, ProductID = 2, CategoryID = 1, Created = DateTime.UtcNow, IsActive = true }, // Bass Guitar -> Guitars
+            new ProductCategory { Id = 5, ProductID = 3, CategoryID = 3, Created = DateTime.UtcNow, IsActive = true }, // Acoustic Guitar -> Acoustic
+            new ProductCategory { Id = 6, ProductID = 3, CategoryID = 1, Created = DateTime.UtcNow, IsActive = true }, // Acoustic Guitar -> Guitars
+            new ProductCategory { Id = 7, ProductID = 4, CategoryID = 1, Created = DateTime.UtcNow, IsActive = true }  // Inactive Product -> Guitars
+        };
+
+        _context.ProductCategories.AddRange(productCategories);
         _context.SaveChanges();
     }
 
@@ -263,6 +312,8 @@ public class ProductServiceTests : IDisposable
             Price = 300m,
             Stock = 15,
             ManufacturerId = 1,
+            PrimaryCategoryId = 1,
+            CategoryIds = new List<int> { 1, 2 },
             Image = null
         };
         var ct = CancellationToken.None;
@@ -277,6 +328,7 @@ public class ProductServiceTests : IDisposable
         Assert.Equal("New Product", createdProduct.Name);
         Assert.Equal(300m, createdProduct.Price);
         Assert.Equal(15, createdProduct.Stock);
+        Assert.Equal(1, createdProduct.PrimaryCategoryId);
         Assert.True(createdProduct.IsActive);
 
         // Verify image service was called
@@ -297,6 +349,8 @@ public class ProductServiceTests : IDisposable
             Price = 1300m,
             Stock = 12,
             ManufacturerId = 2,
+            PrimaryCategoryId = 2,
+            CategoryIds = new List<int> { 1, 2 },
             Image = null
         };
         var ct = CancellationToken.None;
@@ -312,6 +366,7 @@ public class ProductServiceTests : IDisposable
         Assert.Equal(1300m, updatedProduct.Price);
         Assert.Equal(12, updatedProduct.Stock);
         Assert.Equal(2, updatedProduct.ManufacturerId);
+        Assert.Equal(2, updatedProduct.PrimaryCategoryId);
         Assert.NotNull(updatedProduct.Updated);
 
         // Verify audit log was called
@@ -331,7 +386,9 @@ public class ProductServiceTests : IDisposable
             Description = "Test",
             Price = 100m,
             Stock = 1,
-            ManufacturerId = 1
+            ManufacturerId = 1,
+            PrimaryCategoryId = 1,
+            CategoryIds = new List<int> { 1 }
         };
         var ct = CancellationToken.None;
 
@@ -374,6 +431,8 @@ public class ProductServiceTests : IDisposable
             Price = 1200m,
             Stock = 10,
             ManufacturerId = 1,
+            PrimaryCategoryId = 2, // Electric
+            CategoryIds = new List<int> { 1, 2 }, // Guitars and Electric
             Image = mockFile.Object
         };
         var ct = CancellationToken.None;
@@ -454,6 +513,8 @@ public class ProductServiceTests : IDisposable
             Price = 100m,
             Stock = 5,
             ManufacturerId = 1,
+            PrimaryCategoryId = 1, // Guitars
+            CategoryIds = new List<int> { 1 }, // Guitars
             Image = null
         };
         var ct = CancellationToken.None;

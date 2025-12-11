@@ -19,6 +19,7 @@ namespace MusicoStore.Mappers
                 Stock = dto.Stock,
                 ImageUrl = dto.ImageUrl,
                 ManufacturerName = dto.Manufacturer?.Name ?? string.Empty,
+                PrimaryCategoryName = dto.PrimaryCategory?.Name ?? string.Empty,
                 IsActive = dto.IsActive
             };
         }
@@ -48,6 +49,9 @@ namespace MusicoStore.Mappers
                 ImageUrl = dto.ImageUrl,
                 Manufacturer = dto.Manufacturer != null
                     ? ManufacturerApiMapper.ToModel(dto.Manufacturer)
+                    : null,
+                PrimaryCategory = dto.PrimaryCategory != null
+                    ? CategoryApiMapper.ToModel(dto.PrimaryCategory)
                     : null,
                 Categories = CategoryApiMapper.ToModelList(dto.Categories),
                 Created = dto.Created,
@@ -90,6 +94,7 @@ namespace MusicoStore.Mappers
                 Stock = model.Stock,
                 Image = model.Image,
                 ManufacturerId = model.ManufacturerId,
+                PrimaryCategoryId = model.PrimaryCategoryId,
                 CategoryIds = model.CategoryIds
             };
         }
@@ -104,6 +109,7 @@ namespace MusicoStore.Mappers
                 Stock = model.Stock,
                 Image = model.Image,
                 ManufacturerId = model.ManufacturerId,
+                PrimaryCategoryId = model.PrimaryCategoryId,
                 CategoryIds = model.CategoryIds,
                 IsActive = model.IsActive
             };

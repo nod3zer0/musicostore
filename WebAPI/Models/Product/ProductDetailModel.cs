@@ -13,6 +13,7 @@ namespace MusicoStore.Models.Product
         public string ImageUrl { get; set; } = string.Empty;
 
         public ManufacturerModel? Manufacturer { get; set; }
+        public CategoryModel? PrimaryCategory { get; set; }
         public List<CategoryModel>? Categories { get; set; }
 
         public DateTime Created { get; set; }

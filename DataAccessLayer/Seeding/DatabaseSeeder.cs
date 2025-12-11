@@ -62,13 +62,15 @@ namespace DataAccessLayer.Seeding
             // Combine for later use
             var categories = rootCategories.Concat(childCategories).ToList();
 
-            // 3. Seed Products
+            // 3. Seed Products with PrimaryCategory
+            // First, generate products without saving
             var productFaker = new Faker<Product>()
                 .RuleFor(p => p.Name, f => f.Commerce.ProductName())
                 .RuleFor(p => p.Description, f => f.Commerce.ProductDescription())
                 .RuleFor(p => p.Price, f => decimal.Parse(f.Commerce.Price(100, 5000)))
                 .RuleFor(p => p.Stock, f => f.Random.Int(1, 50))
                 .RuleFor(p => p.ManufacturerId, f => f.PickRandom(manufacturers).Id)
+                .RuleFor(p => p.PrimaryCategoryId, f => f.PickRandom(categories).Id) // Set primary category
                 .RuleFor(p => p.ImageUrl, "")
                 .RuleFor(p => p.Created, baseDate)
                 .RuleFor(p => p.IsActive, true);
@@ -142,20 +144,37 @@ namespace DataAccessLayer.Seeding
             // 8. Seed ProductCategories
             var pcId = 1;
 
-            // Assign each product to 2 random categories
+            // Assign each product to 2 random categories, ensuring primary category is included
             var productCategories = new List<ProductCategory>();
             foreach (var product in products)
             {
-                List<Category> selectedCategories = categories.OrderBy(_ => r.Next()).Take(2).ToList();
-                foreach (var category in selectedCategories)
+                // Always include the primary category first
+                productCategories.Add(new ProductCategory
+                {
+                    Id = pcId++,
+                    ProductID = product.Id,
+                    CategoryID = product.PrimaryCategoryId,
+                    Created = baseDate,
+                    IsActive = true
+                });
+
+                // Add 1 additional random category (that's not the primary)
+                var additionalCategory = categories
+                    .Where(c => c.Id != product.PrimaryCategoryId)
+                    .OrderBy(_ => r.Next())
+                    .FirstOrDefault();
+
+                if (additionalCategory != null)
+                {
                     productCategories.Add(new ProductCategory
                     {
                         Id = pcId++,
                         ProductID = product.Id,
-                        CategoryID = category.Id,
+                        CategoryID = additionalCategory.Id,
                         Created = baseDate,
                         IsActive = true
                     });
+                }
             }
 
             context.ProductCategories.AddRange(productCategories);
