@@ -25,6 +25,12 @@ namespace DataAccessLayer.Models
         [ForeignKey(nameof(ManufacturerId))]
         public virtual Manufacturer? Manufacturer { get; set; }
 
+        public int PrimaryCategoryId { get; set; }
+
+        [JsonIgnore]
+        [ForeignKey(nameof(PrimaryCategoryId))]
+        public virtual Category? PrimaryCategory { get; set; }
+
         public virtual ICollection<ProductCategory>? ProductCategories { get; set; }
     }
 }

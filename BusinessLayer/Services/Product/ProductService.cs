@@ -36,7 +36,8 @@ namespace BusinessLayer.Services.Products
             CancellationToken ct)
         {
             var query = ProductQueryBuilder.BuildQuery(_db.Products, filter)
-                .Include(p => p.Manufacturer);
+                .Include(p => p.Manufacturer)
+                .Include(p => p.PrimaryCategory);
 
 
             var items = await query
@@ -52,6 +53,7 @@ namespace BusinessLayer.Services.Products
             return await _db.Products
                 .AsNoTracking()
                 .Include(p => p.Manufacturer)
+                .Include(p => p.PrimaryCategory)
                 .Where(p => p.Id == id && p.IsActive)
                 .Select(p => ProductMapper.ToDetailDto(p))
                 .FirstOrDefaultAsync(ct);
@@ -63,6 +65,28 @@ namespace BusinessLayer.Services.Products
 
             try
             {
+                // Validate PrimaryCategoryId is in CategoryIds list
+                if (dto.CategoryIds == null || !dto.CategoryIds.Any())
+                {
+                    throw new ArgumentException("At least one category must be specified.");
+                }
+
+                if (!dto.CategoryIds.Contains(dto.PrimaryCategoryId))
+                {
+                    throw new ArgumentException(
+                        $"Primary category (ID: {dto.PrimaryCategoryId}) must be one of the assigned categories.");
+                }
+
+                // Verify the primary category exists and is active
+                var primaryCategoryExists = await _db.Categories
+                    .AnyAsync(c => c.Id == dto.PrimaryCategoryId && c.IsActive, ct);
+
+                if (!primaryCategoryExists)
+                {
+                    throw new ArgumentException(
+                        $"Primary category with ID {dto.PrimaryCategoryId} does not exist or is inactive.");
+                }
+
                 var imageUrl = await _facade.SaveImageAsync(dto.Image, ct);
 
                 var entity = ProductMapper.FromCreateDto(dto, imageUrl);
@@ -107,6 +131,40 @@ namespace BusinessLayer.Services.Products
             if (entity is null)
             {
                 return false;
+            }
+
+            // Validate PrimaryCategoryId if CategoryIds are being updated
+            if (dto.CategoryIds != null && dto.CategoryIds.Any())
+            {
+                if (!dto.CategoryIds.Contains(dto.PrimaryCategoryId))
+                {
+                    throw new ArgumentException(
+                        $"Primary category (ID: {dto.PrimaryCategoryId}) must be one of the assigned categories.");
+                }
+
+                // Verify the primary category exists and is active
+                var primaryCategoryExists = await _db.Categories
+                    .AnyAsync(c => c.Id == dto.PrimaryCategoryId && c.IsActive, ct);
+
+                if (!primaryCategoryExists)
+                {
+                    throw new ArgumentException(
+                        $"Primary category with ID {dto.PrimaryCategoryId} does not exist or is inactive.");
+                }
+            }
+            else
+            {
+                // If no categories are being updated, verify primary category is in existing categories
+                var existingCategoryIds = entity.ProductCategories?
+                    .Where(pc => pc.IsActive)
+                    .Select(pc => pc.CategoryID)
+                    .ToList() ?? new List<int>();
+
+                if (existingCategoryIds.Any() && !existingCategoryIds.Contains(dto.PrimaryCategoryId))
+                {
+                    throw new ArgumentException(
+                        $"Primary category (ID: {dto.PrimaryCategoryId}) must be one of the existing categories.");
+                }
             }
 
             var beforeJson = System.Text.Json.JsonSerializer.Serialize(new
@@ -184,7 +242,22 @@ namespace BusinessLayer.Services.Products
 
         private string CreateProductSnapshot(Product entity)
         {
-            return System.Text.Json.JsonSerializer.Serialize(entity);
+            // Create a simple snapshot with only scalar properties to avoid circular reference issues
+            var snapshot = new
+            {
+                entity.Id,
+                entity.Name,
+                entity.Description,
+                entity.Price,
+                entity.Stock,
+                entity.ImageUrl,
+                entity.ManufacturerId,
+                entity.PrimaryCategoryId,
+                entity.Created,
+                entity.Updated,
+                entity.IsActive
+            };
+            return System.Text.Json.JsonSerializer.Serialize(snapshot);
         }
     }
 }
