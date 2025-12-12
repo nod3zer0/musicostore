@@ -1,7 +1,13 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 
-namespace MusicoStore.Middleware
+namespace Infrastructure.Middleware
 {
+    /// <summary>
+    /// Middleware for logging HTTP request details including method, path,
+    /// status code, duration, and client IP address
+    /// </summary>
     public class RequestLoggingMiddleware
     {
         private readonly RequestDelegate _next;
