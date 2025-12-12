@@ -86,6 +86,7 @@
         if (hasProducts) {
             html += '<h6 class="dropdown-header">Products</h6>';
             data.products.forEach(product => {
+                // TODO: Update with URL to product detail page route once implemented
                 html += `
                     <a href="/TestOrder/Details/${product.id}" class="dropdown-item">
                         <div class="d-flex align-items-center">
