@@ -50,6 +50,7 @@ builder.Services.AddScoped<BusinessLayer.Services.Products.IProductService, Busi
 builder.Services.AddScoped<BusinessLayer.Services.Image.IImageService, BusinessLayer.Services.Image.ImageService>();
 builder.Services.AddScoped<BusinessLayer.Services.AuditLog.IAuditLogService, BusinessLayer.Services.AuditLog.AuditLogService>();
 builder.Services.AddScoped<BusinessLayer.Facades.IProductFacade, BusinessLayer.Facades.ProductFacade>();
+builder.Services.AddScoped<BusinessLayer.Services.Search.ISearchService, BusinessLayer.Services.Search.SearchService>();
 
 // Register Web Services
 builder.Services.AddScoped<ICartService, CartService>();

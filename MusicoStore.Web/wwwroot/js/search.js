@@ -3,8 +3,6 @@
     const searchDropdown = document.getElementById('searchDropdown');
     let debounceTimer;
     const DEBOUNCE_DELAY = 300; // ms
-    // Try to get API base URL from data attribute or use default
-    const API_BASE_URL = document.body.dataset.apiBaseUrl || 'http://localhost:5220'; // WebAPI base URL
 
     if (!searchInput) {
         console.warn('Search input not found');
@@ -43,7 +41,7 @@
     async function performSearch(query) {
         try {
             const response = await fetch(
-                `${API_BASE_URL}/api/search/quick?q=${encodeURIComponent(query)}`,
+                `/Search/Quick?q=${encodeURIComponent(query)}`,
                 {
                     headers: {
                         'Accept': 'application/json'
