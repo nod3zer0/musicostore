@@ -1,0 +1,21 @@
+@inject MusicoStore.Web.Services.ICartService CartService
+
+@{
+    int cartCount = 0;
+    if (User.Identity?.IsAuthenticated ?? false)
+    {
+        try
+        {
+            cartCount = await CartService.GetCartItemCountAsync();
+        }
+        catch
+        {
+            // Silently fail if session is not available
+        }
+    }
+}
+
+@if (cartCount > 0)
+{
+    <span class="badge bg-danger rounded-pill ms-1">@cartCount</span>
+}

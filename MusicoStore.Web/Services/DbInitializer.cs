@@ -1,5 +1,6 @@
 using DataAccessLayer.Data;
 using DataAccessLayer.Models;
+using DataAccessLayer.Seeding;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,6 +38,10 @@ namespace MusicoStore.Web.Services
                 await _context.Database.MigrateAsync();
                 _logger.LogInformation("Database migrations applied successfully");
 
+                // Seed database with bogus data (Orders, Addresses, Products, etc.)
+                await DatabaseSeeder.SeedAsync(_context);
+                _logger.LogInformation("Database seeded with sample data");
+
                 // Seed admin user
                 await SeedAdminUserAsync();
             }
@@ -61,7 +66,7 @@ namespace MusicoStore.Web.Services
                     }
                     else
                     {
-                        _logger.LogError("Failed to create Admin role: {Errors}", 
+                        _logger.LogError("Failed to create Admin role: {Errors}",
                             string.Join(", ", roleResult.Errors.Select(e => e.Description)));
                         return;
                     }
@@ -90,7 +95,7 @@ namespace MusicoStore.Web.Services
                     if (result.Succeeded)
                     {
                         _logger.LogInformation("Admin user created successfully with username: admin");
-                        
+
                         var addRoleResult = await _userManager.AddToRoleAsync(adminUser, "Admin");
                         if (addRoleResult.Succeeded)
                         {
@@ -98,20 +103,20 @@ namespace MusicoStore.Web.Services
                         }
                         else
                         {
-                            _logger.LogError("Failed to assign Admin role: {Errors}", 
+                            _logger.LogError("Failed to assign Admin role: {Errors}",
                                 string.Join(", ", addRoleResult.Errors.Select(e => e.Description)));
                         }
                     }
                     else
                     {
-                        _logger.LogError("Failed to create admin user: {Errors}", 
+                        _logger.LogError("Failed to create admin user: {Errors}",
                             string.Join(", ", result.Errors.Select(e => e.Description)));
                     }
                 }
                 else
                 {
                     _logger.LogInformation("Admin user already exists");
-                    
+
                     // Ensure existing admin user has the Admin role
                     if (!await _userManager.IsInRoleAsync(adminUser, "Admin"))
                     {

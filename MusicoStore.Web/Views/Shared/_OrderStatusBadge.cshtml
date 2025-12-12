@@ -1,0 +1,23 @@
+@model DataAccessLayer.Enums.OrderStatus
+
+@switch (Model)
+{
+    case DataAccessLayer.Enums.OrderStatus.Pending:
+        <span class="badge bg-warning text-dark">Pending</span>
+        break;
+    case DataAccessLayer.Enums.OrderStatus.Processing:
+        <span class="badge bg-info">Processing</span>
+        break;
+    case DataAccessLayer.Enums.OrderStatus.Shipped:
+        <span class="badge bg-primary">Shipped</span>
+        break;
+    case DataAccessLayer.Enums.OrderStatus.Delivered:
+        <span class="badge bg-success">Delivered</span>
+        break;
+    case DataAccessLayer.Enums.OrderStatus.Cancelled:
+        <span class="badge bg-danger">Cancelled</span>
+        break;
+    default:
+        <span class="badge bg-secondary">@Model</span>
+        break;
+}

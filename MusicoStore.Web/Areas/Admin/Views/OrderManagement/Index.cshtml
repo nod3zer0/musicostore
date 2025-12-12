@@ -1,0 +1,88 @@
+@model IEnumerable<BusinessLayer.DTOs.Order.OrderDTO>
+
+@{
+    ViewData["Title"] = "Order Management";
+}
+
+<h2>Order Management</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="table-responsive">
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Order Date</th>
+                <th>User Email</th>
+                <th>Total Amount</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Any())
+            {
+                @foreach (var order in Model)
+                {
+                    var orderNumber = $"{order.Created:yyyyMMdd}-{order.Id:D4}";
+                    <tr>
+                        <td>@orderNumber</td>
+                        <td>@order.OrderDate.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@order.UserEmail</td>
+                        <td>@order.TotalAmount.ToString("C")</td>
+                        <td>
+                            @switch (order.Status)
+                            {
+                                case DataAccessLayer.Enums.OrderStatus.Pending:
+                                    <span class="badge bg-warning text-dark">Pending</span>
+                                    break;
+                                case DataAccessLayer.Enums.OrderStatus.Processing:
+                                    <span class="badge bg-info">Processing</span>
+                                    break;
+                                case DataAccessLayer.Enums.OrderStatus.Shipped:
+                                    <span class="badge bg-primary">Shipped</span>
+                                    break;
+                                case DataAccessLayer.Enums.OrderStatus.Delivered:
+                                    <span class="badge bg-success">Delivered</span>
+                                    break;
+                                case DataAccessLayer.Enums.OrderStatus.Cancelled:
+                                    <span class="badge bg-danger">Cancelled</span>
+                                    break;
+                                default:
+                                    <span class="badge bg-secondary">@order.Status</span>
+                                    break;
+                            }
+                        </td>
+                        <td>@order.Created.ToString("yyyy-MM-dd")</td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@order.Id" class="btn btn-sm btn-info">Details</a>
+                            <a asp-action="Edit" asp-route-id="@order.Id" class="btn btn-sm btn-primary">Edit</a>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="7" class="text-center">No orders found</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

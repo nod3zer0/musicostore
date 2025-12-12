@@ -1,0 +1,13 @@
+@model BusinessLayer.DTOs.Address.AddressDTO
+
+@* Address Display Partial - Shows formatted address with optional default badge *@
+
+<div>
+    <strong>@Model.City, @Model.State</strong><br>
+    @Model.Street @Model.HouseNumber<br>
+    @Model.PostCode
+    @if (Model.IsDefault)
+    {
+        <br><span class="badge bg-primary">Default</span>
+    }
+</div>

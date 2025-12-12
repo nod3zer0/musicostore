@@ -3,6 +3,8 @@ using DataAccessLayer.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MusicoStore.Web.Services;
+using BusinessLayer.Services.Order;
+using BusinessLayer.Services.Address;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,6 +13,35 @@ builder.Services.AddControllersWithViews();
 
 // Register database initializer
 builder.Services.AddScoped<IDbInitializer, DbInitializer>();
+
+// Register Infrastructure Services
+builder.Services.AddScoped<Infrastructure.IUnitOfWork>(sp =>
+{
+    var env = sp.GetRequiredService<IWebHostEnvironment>();
+    var imageParentPath = Path.Combine(env.WebRootPath, "images");
+    return new Infrastructure.UnitOfWork(imageParentPath);
+});
+
+// Register Business Layer Services
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IAddressService, AddressService>();
+builder.Services.AddScoped<BusinessLayer.Services.Products.IProductService, BusinessLayer.Services.Products.ProductService>();
+builder.Services.AddScoped<BusinessLayer.Services.Image.IImageService, BusinessLayer.Services.Image.ImageService>();
+builder.Services.AddScoped<BusinessLayer.Services.AuditLog.IAuditLogService, BusinessLayer.Services.AuditLog.AuditLogService>();
+builder.Services.AddScoped<BusinessLayer.Facades.IProductFacade, BusinessLayer.Facades.ProductFacade>();
+
+// Register Web Services
+builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddHttpContextAccessor();
+
+// Configure Session
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromHours(2);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
 
 // Configure DbContext
 var connectionString = builder.Configuration.GetConnectionString("SQLite") ?? "Data Source=musicostore-web.db";
@@ -65,6 +96,8 @@ if (!app.Environment.IsDevelopment())
 
 app.UseStaticFiles();
 app.UseRouting();
+
+app.UseSession();
 
 app.UseAuthentication();
 app.UseAuthorization();

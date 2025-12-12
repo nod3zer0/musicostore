@@ -1,0 +1,106 @@
+@model BusinessLayer.DTOs.Address.AddressDTO
+
+@{
+    ViewData["Title"] = $"Address Details - #{Model.Id}";
+}
+
+<h2>Address Details - #@Model.Id</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card mb-3">
+    <div class="card-header">
+        <h5>Address Information</h5>
+    </div>
+    <div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-3">Address ID:</dt>
+            <dd class="col-sm-9">@Model.Id</dd>
+
+            <dt class="col-sm-3">Street:</dt>
+            <dd class="col-sm-9">@Model.Street</dd>
+
+            <dt class="col-sm-3">House Number:</dt>
+            <dd class="col-sm-9">@Model.HouseNumber</dd>
+
+            <dt class="col-sm-3">City:</dt>
+            <dd class="col-sm-9">@Model.City</dd>
+
+            <dt class="col-sm-3">Post Code:</dt>
+            <dd class="col-sm-9">@Model.PostCode</dd>
+
+            <dt class="col-sm-3">State:</dt>
+            <dd class="col-sm-9">@Model.State</dd>
+
+            <dt class="col-sm-3">User ID:</dt>
+            <dd class="col-sm-9">@(Model.UserId?.ToString() ?? "N/A")</dd>
+
+            <dt class="col-sm-3">Default Address:</dt>
+            <dd class="col-sm-9">
+                @if (Model.IsDefault)
+                {
+                    <span class="badge bg-primary">Yes</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">No</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Status:</dt>
+            <dd class="col-sm-9">
+                @if (Model.IsActive)
+                {
+                    <span class="badge bg-success">Active</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">Inactive</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Created:</dt>
+            <dd class="col-sm-9">@Model.Created.ToString("yyyy-MM-dd HH:mm")</dd>
+
+            @if (Model.Updated.HasValue)
+            {
+                <dt class="col-sm-3">Updated:</dt>
+                <dd class="col-sm-9">@Model.Updated.Value.ToString("yyyy-MM-dd HH:mm")</dd>
+            }
+        </dl>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6>Full Address:</h6>
+                <address>
+                    @Model.Street @Model.HouseNumber<br>
+                    @Model.City, @Model.PostCode<br>
+                    @Model.State
+                </address>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mb-3">
+    @if (Model.IsActive)
+    {
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Edit</a>
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger">Delete</a>
+    }
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+</div>

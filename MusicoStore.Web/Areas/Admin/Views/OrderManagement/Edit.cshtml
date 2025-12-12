@@ -1,0 +1,135 @@
+@model BusinessLayer.DTOs.Order.OrderDetailDTO
+
+@{
+    var orderNumber = $"{Model.Created:yyyyMMdd}-{Model.Id:D4}";
+    ViewData["Title"] = $"Edit Order - {orderNumber}";
+    var addresses = ViewBag.Addresses as IEnumerable<BusinessLayer.DTOs.Address.AddressDTO>;
+    var statuses = ViewBag.OrderStatuses as Array;
+}
+
+<h2>Edit Order - @orderNumber</h2>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5>Order Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Order Date</label>
+                        <input type="text" class="form-control" value="@Model.OrderDate.ToString("yyyy-MM-dd HH:mm")" readonly>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">User Email</label>
+                        <input type="text" class="form-control" value="@Model.UserEmail" readonly>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Total Amount</label>
+                        <input type="text" class="form-control" value="@Model.TotalAmount.ToString("C")" readonly>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status *</label>
+                        <select id="status" name="status" class="form-select" required>
+                            @if (statuses != null)
+                            {
+                                @foreach (var status in statuses)
+                                {
+                                    @if (status.Equals(Model.Status))
+                                    {
+                                        <option value="@status" selected>@status</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@status">@status</option>
+                                    }
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="addressId" class="form-label">Shipping Address</label>
+                        <select id="addressId" name="addressId" class="form-select">
+                            <option value="">-- No Address --</option>
+                            @if (addresses != null)
+                            {
+                                @foreach (var address in addresses)
+                                {
+                                    @if (address.Id == Model.AddressId)
+                                    {
+                                        <option value="@address.Id" selected>
+                                            @address.Street @address.HouseNumber, @address.City, @address.PostCode
+                                        </option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@address.Id">
+                                            @address.Street @address.HouseNumber, @address.City, @address.PostCode
+                                        </option>
+                                    }
+                                }
+                            }
+                        </select>
+                        <small class="form-text text-muted">Select a shipping address for this order</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5>Order Items (Read-only)</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.OrderItems.Any())
+                    {
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Quantity</th>
+                                    <th>Price</th>
+                                    <th>Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.OrderItems)
+                                {
+                                    <tr>
+                                        <td>@item.ProductName</td>
+                                        <td>@item.Quantity</td>
+                                        <td>@item.PriceAtPurchase.ToString("C")</td>
+                                        <td>@((item.Quantity * item.PriceAtPurchase).ToString("C"))</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    else
+                    {
+                        <p class="text-muted">No items in this order</p>
+                    }
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
