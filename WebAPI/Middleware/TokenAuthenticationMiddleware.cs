@@ -21,6 +21,13 @@ namespace MusicoStore.Middleware
                 return;
             }
 
+            // Allow public access to search endpoints (for browsing without login)
+            if (context.Request.Path.StartsWithSegments("/api/search"))
+            {
+                await _next(context);
+                return;
+            }
+
             var authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
 
             if (authHeader != null && authHeader.StartsWith("Bearer "))
