@@ -39,7 +39,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Total Amount</label>
-                        <input type="text" class="form-control" value="@Model.TotalAmount.ToString("C")" readonly>
+                        <input type="text" class="form-control" value="@Model.TotalAmount.FormatCurrency()" readonly>
                     </div>
 
                     <div class="mb-3">
@@ -112,8 +112,8 @@
                                     <tr>
                                         <td>@item.ProductName</td>
                                         <td>@item.Quantity</td>
-                                        <td>@item.PriceAtPurchase.ToString("C")</td>
-                                        <td>@((item.Quantity * item.PriceAtPurchase).ToString("C"))</td>
+                                        <td>@item.PriceAtPurchase.FormatCurrency()</td>
+                                        <td>@((item.Quantity * item.PriceAtPurchase).FormatCurrency())</td>
                                     </tr>
                                 }
                             </tbody>

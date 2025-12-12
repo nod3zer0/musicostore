@@ -1,0 +1,207 @@
+@model BusinessLayer.DTOs.GiftCard.GiftCardDetailDto
+
+@{
+    ViewData["Title"] = "Gift Card Details";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>@Model.Name</h2>
+        <div>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">
+                <i class="fas fa-edit"></i> Edit
+            </a>
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger">
+                <i class="fas fa-trash"></i> Delete
+            </a>
+            <a asp-action="Index" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to List
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Gift Card Information</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-5">Discount Amount:</dt>
+                        <dd class="col-sm-7">
+                            <strong class="text-success">@Model.DiscountAmount.FormatCurrency()</strong>
+                        </dd>
+
+                        <dt class="col-sm-5">Valid From:</dt>
+                        <dd class="col-sm-7">@Model.ValidFrom.ToString("dd.MM.yyyy")</dd>
+
+                        <dt class="col-sm-5">Valid To:</dt>
+                        <dd class="col-sm-7">@Model.ValidTo.ToString("dd.MM.yyyy")</dd>
+
+                        <dt class="col-sm-5">Status:</dt>
+                        <dd class="col-sm-7">
+                            @if (Model.IsCurrentlyValid)
+                            {
+                                <span class="badge bg-success">Currently Valid</span>
+                            }
+                            else if (DateTime.Now < Model.ValidFrom)
+                            {
+                                <span class="badge bg-warning">Not Yet Started</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Expired</span>
+                            }
+                        </dd>
+
+                        <dt class="col-sm-5">Total Coupons:</dt>
+                        <dd class="col-sm-7">@Model.CouponCodes.Count</dd>
+
+                        <dt class="col-sm-5">Used Coupons:</dt>
+                        <dd class="col-sm-7">
+                            <span class="badge bg-info">
+                                @Model.CouponCodes.Count(c => c.IsUsed) / @Model.CouponCodes.Count used
+                            </span>
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Coupon Codes</h5>
+                    <div class="btn-group">
+                        <form asp-action="DeactivateAll" asp-route-id="@Model.Id" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-warning"
+                                    onclick="return confirm('Are you sure you want to deactivate all unused coupon codes?')">
+                                <i class="fas fa-ban"></i> Deactivate All
+                            </button>
+                        </form>
+                        <form asp-action="ReactivateAll" asp-route-id="@Model.Id" method="post" class="d-inline ms-2">
+                            <button type="submit" class="btn btn-sm btn-success">
+                                <i class="fas fa-check"></i> Reactivate All
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <div class="card-body">
+                    @if (Model.CouponCodes.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Code</th>
+                                        <th>Status</th>
+                                        <th>Used At</th>
+                                        <th>Order ID</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var coupon in Model.CouponCodes.OrderBy(c => c.IsUsed).ThenBy(c => c.Code))
+                                    {
+                                        <tr class="@(coupon.IsUsed ? "table-secondary" : !coupon.IsActive ? "table-warning" : "")">
+                                            <td>
+                                                <code>@coupon.Code</code>
+                                            </td>
+                                            <td>
+                                                @if (coupon.IsUsed)
+                                                {
+                                                    <span class="badge bg-danger">Used</span>
+                                                }
+                                                else if (!coupon.IsActive)
+                                                {
+                                                    <span class="badge bg-warning">Deactivated</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-success">Available</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (coupon.UsedAt.HasValue)
+                                                {
+                                                    @coupon.UsedAt.Value.ToString("dd.MM.yyyy HH:mm")
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (coupon.UsedInOrderId.HasValue)
+                                                {
+                                                    <a asp-area="Admin" asp-controller="OrderManagement" asp-action="Details" asp-route-id="@coupon.UsedInOrderId">
+                                                        Order #@coupon.UsedInOrderId
+                                                    </a>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (!coupon.IsUsed)
+                                                {
+                                                    @if (coupon.IsActive)
+                                                    {
+                                                        <form asp-action="DeactivateCoupon" method="post" class="d-inline">
+                                                            <input type="hidden" name="couponCodeId" value="@coupon.Id" />
+                                                            <input type="hidden" name="giftCardId" value="@Model.Id" />
+                                                            <button type="submit" class="btn btn-sm btn-warning"
+                                                                    onclick="return confirm('Are you sure you want to deactivate this coupon code?')">
+                                                                <i class="fas fa-ban"></i> Deactivate
+                                                            </button>
+                                                        </form>
+                                                    }
+                                                    else
+                                                    {
+                                                        <form asp-action="ReactivateCoupon" method="post" class="d-inline">
+                                                            <input type="hidden" name="couponCodeId" value="@coupon.Id" />
+                                                            <input type="hidden" name="giftCardId" value="@Model.Id" />
+                                                            <button type="submit" class="btn btn-sm btn-success">
+                                                                <i class="fas fa-check"></i> Reactivate
+                                                            </button>
+                                                        </form>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted">No coupon codes generated yet.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

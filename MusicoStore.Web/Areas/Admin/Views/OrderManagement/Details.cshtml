@@ -60,7 +60,7 @@
                     </dd>
 
                     <dt class="col-sm-4">Total Amount:</dt>
-                    <dd class="col-sm-8"><strong>@Model.TotalAmount.ToString("C")</strong></dd>
+                    <dd class="col-sm-8"><strong>@Model.TotalAmount.FormatCurrency()</strong></dd>
 
                     <dt class="col-sm-4">User Email:</dt>
                     <dd class="col-sm-8">@Model.UserEmail</dd>
@@ -125,15 +125,15 @@
                         <tr>
                             <td>@item.ProductName</td>
                             <td>@item.Quantity</td>
-                            <td>@item.PriceAtPurchase.ToString("C")</td>
-                            <td>@((item.Quantity * item.PriceAtPurchase).ToString("C"))</td>
+                            <td>@item.PriceAtPurchase.FormatCurrency()</td>
+                            <td>@((item.Quantity * item.PriceAtPurchase).FormatCurrency())</td>
                         </tr>
                     }
                 </tbody>
                 <tfoot>
                     <tr>
                         <td colspan="3" class="text-end"><strong>Total:</strong></td>
-                        <td><strong>@Model.TotalAmount.ToString("C")</strong></td>
+                        <td><strong>@Model.TotalAmount.FormatCurrency()</strong></td>
                     </tr>
                 </tfoot>
             </table>

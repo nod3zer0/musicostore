@@ -37,7 +37,7 @@
                                     <small class="text-muted">Placed on @order.OrderDate.ToString("MMMM dd, yyyy")</small>
                                 </p>
                                 <p class="mb-1">
-                                    <strong>Total:</strong> @order.TotalAmount.ToString("C")
+                                    <strong>Total:</strong> @order.TotalAmount.FormatCurrency()
                                 </p>
                                 <p class="mb-1">
                                     <strong>Payment Status:</strong>

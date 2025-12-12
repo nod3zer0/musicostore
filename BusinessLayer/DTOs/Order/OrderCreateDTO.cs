@@ -12,4 +12,8 @@ public class OrderCreateDTO
     [Required]
     [MinLength(1, ErrorMessage = "Order must contain at least one item")]
     public List<OrderItemCreateDTO> Items { get; set; } = new();
+
+    public int? AppliedCouponCodeId { get; set; }
+
+    public decimal DiscountAmount { get; set; }
 }

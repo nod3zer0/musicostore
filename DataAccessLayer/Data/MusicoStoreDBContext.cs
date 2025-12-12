@@ -22,6 +22,8 @@ namespace DataAccessLayer.Data
         public DbSet<Category> Categories { get; set; }
         public DbSet<ProductCategory> ProductCategories { get; set; }
         public DbSet<AuditLog> AuditLogs { get; set; }
+        public DbSet<GiftCard> GiftCards { get; set; }
+        public DbSet<CouponCode> CouponCodes { get; set; }
 
         public MusicoStoreDBContext(DbContextOptions<MusicoStoreDBContext> options) : base(options)
         {
@@ -41,6 +43,8 @@ namespace DataAccessLayer.Data
             modelBuilder.ApplyConfiguration(new OrderConfiguration());
             modelBuilder.ApplyConfiguration(new OrderItemConfiguration());
             modelBuilder.ApplyConfiguration(new ProductConfiguration());
+            modelBuilder.ApplyConfiguration(new GiftCardConfiguration());
+            modelBuilder.ApplyConfiguration(new CouponCodeConfiguration());
 
             base.OnModelCreating(modelBuilder);
 

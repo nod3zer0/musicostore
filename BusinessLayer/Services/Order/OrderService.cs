@@ -120,7 +120,9 @@ public class OrderService : IOrderService
             {
                 UserId = dto.UserId,
                 AddressId = finalAddressId,
-                Items = dto.Items
+                Items = dto.Items,
+                AppliedCouponCodeId = dto.AppliedCouponCodeId,
+                DiscountAmount = dto.DiscountAmount
             };
 
             var order = OrderMapper.FromCreateDto(orderToCreate, totalAmount);

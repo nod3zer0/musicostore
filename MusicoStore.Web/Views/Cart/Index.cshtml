@@ -59,7 +59,7 @@ else
                                                 </div>
                                             </div>
                                         </td>
-                                        <td class="align-middle" data-price="@item.Price">@item.Price.ToString("C")</td>
+                                        <td class="align-middle" data-price="@item.Price">@item.Price.FormatCurrency()</td>
                                         <td class="align-middle">
                                             <form asp-action="UpdateQuantity" method="post" onsubmit="updateCartOnServer(event, @item.ProductId)">
                                                 @Html.AntiForgeryToken()
@@ -77,7 +77,7 @@ else
                                                        onblur="autoUpdateQuantity(this, @item.ProductId)">
                                             </form>
                                         </td>
-                                        <td class="align-middle subtotal" data-product-id="@item.ProductId"><strong>@item.Subtotal.ToString("C")</strong></td>
+                                        <td class="align-middle subtotal" data-product-id="@item.ProductId"><strong>@item.Subtotal.FormatCurrency()</strong></td>
                                         <td class="align-middle">
                                             <form asp-action="Remove" method="post" onsubmit="return confirm('Remove this item from cart?');">
                                                 @Html.AntiForgeryToken()
@@ -95,6 +95,46 @@ else
         </div>
 
         <div class="col-lg-4">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5>Gift Card / Coupon</h5>
+                </div>
+                <div class="card-body">
+                    @{
+                        var appliedCoupon = ViewBag.AppliedCoupon as BusinessLayer.DTOs.CouponCode.CouponValidationResultDto;
+                        var discount = ViewBag.DiscountAmount as decimal? ?? 0m;
+                    }
+
+                    @if (appliedCoupon != null && appliedCoupon.IsValid)
+                    {
+                        <div class="alert alert-success mb-0">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <i class="fas fa-check-circle"></i>
+                                    <strong>@appliedCoupon.CouponCode</strong> applied
+                                    <br/>
+                                    <small>Discount: @discount.FormatCurrency()</small>
+                                </div>
+                                <form asp-action="RemoveCoupon" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-close" aria-label="Remove coupon" title="Remove coupon"></button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <form asp-action="ApplyCoupon" method="post">
+                            @Html.AntiForgeryToken()
+                            <div class="input-group">
+                                <input type="text" name="couponCode" class="form-control" placeholder="Enter coupon code" required />
+                                <button type="submit" class="btn btn-primary">Apply</button>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </div>
+
             <div class="card">
                 <div class="card-header">
                     <h5>Order Summary</h5>
@@ -102,12 +142,26 @@ else
                 <div class="card-body">
                     <div class="d-flex justify-content-between mb-2">
                         <span>Subtotal:</span>
-                        <strong id="cart-subtotal">@total.ToString("C")</strong>
+                        <strong id="cart-subtotal">@total.FormatCurrency()</strong>
                     </div>
+
+                    @{
+                        var discountAmount = ViewBag.DiscountAmount as decimal? ?? 0m;
+                        var finalTotal = total - discountAmount;
+                    }
+
+                    @if (discountAmount > 0)
+                    {
+                        <div class="d-flex justify-content-between mb-2 text-success">
+                            <span>Discount:</span>
+                            <strong>-@discountAmount.FormatCurrency()</strong>
+                        </div>
+                    }
+
                     <hr>
                     <div class="d-flex justify-content-between mb-3">
                         <h5>Total:</h5>
-                        <h5 class="text-primary" id="cart-total">@total.ToString("C")</h5>
+                        <h5 class="text-primary" id="cart-total">@finalTotal.FormatCurrency()</h5>
                     </div>
 
                     <a asp-action="Checkout" class="btn btn-success btn-lg w-100 mb-2">

@@ -24,7 +24,7 @@
                         <div class="card-body d-flex flex-column">
                             <h5 class="card-title">@product.Name</h5>
                             <p class="card-text">
-                                <strong class="text-primary fs-4">@product.Price.ToString("C")</strong><br>
+                                <strong class="text-primary fs-4">@product.Price.FormatCurrency()</strong><br>
                                 <small class="text-muted">Stock: @product.Stock</small>
                             </p>
                             <div class="mt-auto">
