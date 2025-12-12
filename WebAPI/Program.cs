@@ -211,7 +211,6 @@ app.UseStaticFiles(new StaticFileOptions
 // Enable CORS
 app.UseCors();
 
-app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<Infrastructure.Middleware.RequestLoggingMiddleware>();
 app.UseMiddleware<ResponseFormatMiddleware>();
 app.UseMiddleware<TokenAuthenticationMiddleware>();
