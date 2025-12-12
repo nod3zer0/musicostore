@@ -3,6 +3,7 @@ using BusinessLayer.Services.Category;
 using DataAccessLayer.Data;
 using DataAccessLayer.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Moq;
 
@@ -13,6 +14,7 @@ namespace Tests.Services
         private readonly MusicoStoreDBContext _dbContext;
         private readonly CategoryService _categoryService;
         private readonly Mock<ILogger<CategoryService>> _mockLogger;
+        private readonly IMemoryCache _cache;
 
         public CategoryServiceTests()
         {
@@ -22,7 +24,8 @@ namespace Tests.Services
 
             _dbContext = new MusicoStoreDBContext(options);
             _mockLogger = new Mock<ILogger<CategoryService>>();
-            _categoryService = new CategoryService(_dbContext, _mockLogger.Object);
+            _cache = new MemoryCache(new MemoryCacheOptions());
+            _categoryService = new CategoryService(_dbContext, _mockLogger.Object, _cache);
         }
 
         public void Dispose()
@@ -442,6 +445,161 @@ namespace Tests.Services
 
             var deleted = await _categoryService.GetActiveDetailAsync(id, CancellationToken.None);
             Assert.Null(deleted);
+        }
+
+        // *** CACHING TESTS ***
+
+        [Fact]
+        public async Task GetAllActiveAsync_CachesResults_OnFirstCall()
+        {
+            // Arrange
+            var category = new Category
+            {
+                Name = "TestCategory",
+                IsActive = true,
+                Created = DateTime.UtcNow
+            };
+            _dbContext.Categories.Add(category);
+            await _dbContext.SaveChangesAsync();
+
+            // Act - First call
+            var result1 = await _categoryService.GetAllActiveAsync(CancellationToken.None);
+
+            // Act - Second call (should use cache)
+            var result2 = await _categoryService.GetAllActiveAsync(CancellationToken.None);
+
+            // Assert - Same instance = cached
+            Assert.Same(result1, result2);
+        }
+
+        [Fact]
+        public async Task GetActiveDetailAsync_CachesResults_OnFirstCall()
+        {
+            // Arrange
+            var category = new Category
+            {
+                Name = "DetailTest",
+                IsActive = true,
+                Created = DateTime.UtcNow
+            };
+            _dbContext.Categories.Add(category);
+            await _dbContext.SaveChangesAsync();
+
+            // Act - First call
+            var result1 = await _categoryService.GetActiveDetailAsync(category.Id, CancellationToken.None);
+
+            // Act - Second call (should use cache)
+            var result2 = await _categoryService.GetActiveDetailAsync(category.Id, CancellationToken.None);
+
+            // Assert - Same instance = cached
+            Assert.Same(result1, result2);
+        }
+
+        [Fact]
+        public async Task CreateAsync_InvalidatesCache()
+        {
+            // Arrange - Populate cache with initial data
+            var initialCategory = new Category
+            {
+                Name = "Initial",
+                IsActive = true,
+                Created = DateTime.UtcNow
+            };
+            _dbContext.Categories.Add(initialCategory);
+            await _dbContext.SaveChangesAsync();
+
+            // Populate cache by calling GetAllActiveAsync
+            var cachedResult = await _categoryService.GetAllActiveAsync(CancellationToken.None);
+            Assert.Single(cachedResult); // Verify we have 1 category cached
+
+            // Act - Create new category (should invalidate cache)
+            var createDto = new CategoryCreateDTO
+            {
+                Name = "NewCategory",
+                Description = "Test"
+            };
+            await _categoryService.CreateAsync(createDto, CancellationToken.None);
+
+            // Act - Call GetAllActiveAsync again
+            var result = await _categoryService.GetAllActiveAsync(CancellationToken.None);
+
+            // Assert - Result should be different instance (cache was invalidated)
+            Assert.NotSame(cachedResult, result);
+            // And should now contain 2 categories
+            Assert.Equal(2, result.Count);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_InvalidatesCache()
+        {
+            // Arrange - Create a category
+            var category = new Category
+            {
+                Name = "Original",
+                IsActive = true,
+                Created = DateTime.UtcNow
+            };
+            _dbContext.Categories.Add(category);
+            await _dbContext.SaveChangesAsync();
+
+            // Populate both list cache and detail cache
+            var cachedList = await _categoryService.GetAllActiveAsync(CancellationToken.None);
+            var cachedDetail = await _categoryService.GetActiveDetailAsync(category.Id, CancellationToken.None);
+            Assert.NotNull(cachedDetail);
+
+            // Act - Update category (should invalidate caches)
+            var updateDto = new CategoryUpdateDTO
+            {
+                Name = "Updated",
+                Description = "Updated Desc"
+            };
+            await _categoryService.UpdateAsync(category.Id, updateDto, false, CancellationToken.None);
+
+            // Act - Call again
+            var newList = await _categoryService.GetAllActiveAsync(CancellationToken.None);
+            var newDetail = await _categoryService.GetActiveDetailAsync(category.Id, CancellationToken.None);
+
+            // Assert - Results should be different instances (caches were invalidated)
+            Assert.NotSame(cachedList, newList);
+            Assert.NotSame(cachedDetail, newDetail);
+            // And should have updated data
+            Assert.Equal("Updated", newDetail!.Name);
+        }
+
+        [Fact]
+        public async Task SoftDeleteAsync_InvalidatesCache()
+        {
+            // Arrange - Create two categories
+            var category1 = new Category
+            {
+                Name = "ToDelete",
+                IsActive = true,
+                Created = DateTime.UtcNow
+            };
+            var category2 = new Category
+            {
+                Name = "ToKeep",
+                IsActive = true,
+                Created = DateTime.UtcNow
+            };
+            _dbContext.Categories.AddRange(category1, category2);
+            await _dbContext.SaveChangesAsync();
+
+            // Populate caches
+            var cachedList = await _categoryService.GetAllActiveAsync(CancellationToken.None);
+            Assert.Equal(2, cachedList.Count);
+
+            // Act - Soft delete one category (should invalidate caches)
+            await _categoryService.SoftDeleteAsync(category1.Id, CancellationToken.None);
+
+            // Act - Call GetAllActiveAsync again
+            var newList = await _categoryService.GetAllActiveAsync(CancellationToken.None);
+
+            // Assert - Result should be different instance (cache was invalidated)
+            Assert.NotSame(cachedList, newList);
+            // And should now contain only 1 active category
+            Assert.Single(newList);
+            Assert.Equal("ToKeep", newList[0].Name);
         }
     }
 }
