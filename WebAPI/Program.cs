@@ -195,7 +195,7 @@ app.UseStaticFiles(new StaticFileOptions
     ContentTypeProvider = provider
 });
 
-app.UseMiddleware<RequestLoggingMiddleware>();
+app.UseMiddleware<Infrastructure.Middleware.RequestLoggingMiddleware>();
 app.UseMiddleware<ResponseFormatMiddleware>();
 app.UseMiddleware<TokenAuthenticationMiddleware>();
 
