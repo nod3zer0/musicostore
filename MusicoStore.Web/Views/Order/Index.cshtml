@@ -1,0 +1,80 @@
+@model IEnumerable<BusinessLayer.DTOs.Order.OrderDTO>
+
+@{
+    ViewData["Title"] = "My Orders";
+}
+
+<h2>My Orders</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (Model.Any())
+{
+    <div class="row">
+        @foreach (var order in Model)
+        {
+            <div class="col-md-12 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h5 class="card-title">Order @order.Created.ToString("yyyyMMdd")-@order.Id.ToString("D4")</h5>
+                                <p class="card-text">
+                                    <small class="text-muted">Placed on @order.OrderDate.ToString("MMMM dd, yyyy")</small>
+                                </p>
+                                <p class="mb-1">
+                                    <strong>Total:</strong> @order.TotalAmount.ToString("C")
+                                </p>
+                                <p class="mb-1">
+                                    <strong>Payment Status:</strong>
+                                    @switch (order.Status)
+                                    {
+                                        case DataAccessLayer.Enums.OrderStatus.Pending:
+                                            <span class="badge bg-warning text-dark">Pending Payment</span>
+                                            break;
+                                        case DataAccessLayer.Enums.OrderStatus.Processing:
+                                            <span class="badge bg-info">Processing</span>
+                                            break;
+                                        case DataAccessLayer.Enums.OrderStatus.Shipped:
+                                            <span class="badge bg-primary">Shipped</span>
+                                            break;
+                                        case DataAccessLayer.Enums.OrderStatus.Delivered:
+                                            <span class="badge bg-success">Delivered</span>
+                                            break;
+                                        case DataAccessLayer.Enums.OrderStatus.Cancelled:
+                                            <span class="badge bg-danger">Cancelled</span>
+                                            break;
+                                    }
+                                </p>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <a asp-action="Details" asp-route-id="@order.Id" class="btn btn-primary">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="alert alert-info">
+        <h4>No Orders Yet</h4>
+        <p>You haven't placed any orders yet. Start shopping to see your orders here!</p>
+    </div>
+}

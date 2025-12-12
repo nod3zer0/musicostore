@@ -1,0 +1,58 @@
+@using DataAccessLayer.Models
+@{
+    ViewData["Title"] = "Browse Products";
+    var products = ViewBag.Products as List<Product>;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Browse Products</h2>
+    <a asp-controller="Cart" asp-action="Index" class="btn btn-primary">
+        <i class="bi bi-cart"></i> View Cart
+    </a>
+</div>
+
+<partial name="_AlertMessages" />
+
+@if (products != null && products.Any())
+{
+    <div class="row">
+            @foreach (var product in products)
+            {
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100">
+                        <partial name="_ProductImage" view-data='@(new ViewDataDictionary(ViewData) { { "imageUrl", product.ImageUrl }, { "productName", product.Name }, { "height", 200 } })' />
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">@product.Name</h5>
+                            <p class="card-text">
+                                <strong class="text-primary fs-4">@product.Price.ToString("C")</strong><br>
+                                <small class="text-muted">Stock: @product.Stock</small>
+                            </p>
+                            <div class="mt-auto">
+                                <form asp-controller="Cart" asp-action="AddToCart" method="post" class="d-flex gap-2">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="productId" value="@product.Id" />
+                                    <input type="number"
+                                           name="quantity"
+                                           value="1"
+                                           min="1"
+                                           max="@product.Stock"
+                                           class="form-control form-control-sm"
+                                           style="width: 80px;">
+                                    <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+                                        <i class="bi bi-cart-plus"></i> Add to Cart
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            <h5>No products available</h5>
+            <p>Please seed the database with sample products first.</p>
+        </div>
+    }

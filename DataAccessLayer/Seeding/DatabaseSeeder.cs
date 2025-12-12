@@ -81,10 +81,15 @@ namespace DataAccessLayer.Seeding
 
             // 4. Seed Users
             var userFaker = new Faker<User>()
-                .RuleFor(u => u.Username, f => f.Internet.UserName())
+                .RuleFor(u => u.UserName, f => f.Internet.UserName())
+                .RuleFor(u => u.NormalizedUserName, (f, u) => u.UserName!.ToUpper())
                 .RuleFor(u => u.Email, f => f.Internet.Email())
+                .RuleFor(u => u.NormalizedEmail, (f, u) => u.Email!.ToUpper())
                 .RuleFor(u => u.FirstName, f => f.Person.FirstName)
                 .RuleFor(u => u.LastName, f => f.Person.LastName)
+                .RuleFor(u => u.SecurityStamp, f => Guid.NewGuid().ToString())
+                .RuleFor(u => u.ConcurrencyStamp, f => Guid.NewGuid().ToString())
+                .RuleFor(u => u.EmailConfirmed, true)
                 .RuleFor(u => u.Created, baseDate)
                 .RuleFor(u => u.IsActive, true);
 
