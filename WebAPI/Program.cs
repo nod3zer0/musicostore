@@ -7,6 +7,7 @@ using BusinessLayer.Services.Manufacturer;
 using BusinessLayer.Services.Order;
 using BusinessLayer.Services.OrderItem;
 using BusinessLayer.Services.Products;
+using BusinessLayer.Services.Search;
 using BusinessLayer.Services.User;
 using DataAccessLayer.Data;
 using DataAccessLayer.Models;
@@ -43,6 +44,17 @@ builder.Logging.AddGelf(options =>
 });
 
 builder.Services.AddControllers();
+
+// Add CORS to allow requests from the MVC frontend
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -150,6 +162,7 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IOrderItemService, OrderItemService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<ISearchService, SearchService>();
 
 
 
@@ -195,6 +208,10 @@ app.UseStaticFiles(new StaticFileOptions
     ContentTypeProvider = provider
 });
 
+// Enable CORS
+app.UseCors();
+
+app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<Infrastructure.Middleware.RequestLoggingMiddleware>();
 app.UseMiddleware<ResponseFormatMiddleware>();
 app.UseMiddleware<TokenAuthenticationMiddleware>();
