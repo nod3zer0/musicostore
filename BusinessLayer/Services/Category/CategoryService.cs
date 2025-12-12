@@ -2,6 +2,7 @@ using BusinessLayer.DTOs.Category;
 using BusinessLayer.Mappers;
 using DataAccessLayer.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 
 namespace BusinessLayer.Services.Category
@@ -10,45 +11,99 @@ namespace BusinessLayer.Services.Category
     {
         private readonly MusicoStoreDBContext _db;
         private readonly ILogger<CategoryService> _logger;
+        private readonly IMemoryCache _cache;
 
-        public CategoryService(MusicoStoreDBContext db, ILogger<CategoryService> logger)
+        public CategoryService(MusicoStoreDBContext db, ILogger<CategoryService> logger, IMemoryCache cache)
         {
             _db = db;
             _logger = logger;
+            _cache = cache;
         }
 
         public async Task<IReadOnlyList<CategoryDTO>> GetAllAsync(CancellationToken ct)
         {
-            var items = await _db.Categories
-                .AsNoTracking()
-                .OrderBy(c => c.Id)
-                .Select(c => CategoryMapper.ToDto(c))
-                .ToListAsync(ct);
-            
-            return items;
+            return await _cache.GetOrCreateAsync(
+                CategoryCacheKeys.AllCategories,
+                async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+
+                    var items = await _db.Categories
+                        .AsNoTracking()
+                        .OrderBy(c => c.Id)
+                        .Select(c => CategoryMapper.ToDto(c))
+                        .ToListAsync(ct);
+
+                    return (IReadOnlyList<CategoryDTO>)items;
+                }) ?? new List<CategoryDTO>();
         }
 
         public async Task<IReadOnlyList<CategoryDTO>> GetAllActiveAsync(CancellationToken ct)
         {
-            var items = await _db.Categories
-                .AsNoTracking()
-                .Where(c => c.IsActive)
-                .OrderBy(c => c.Id)
-                .Select(c => CategoryMapper.ToDto(c))
-                .ToListAsync(ct);
+            var cacheKey = CategoryCacheKeys.ActiveCategories;
 
-            return items;
+            // Check if value exists in cache
+            if (_cache.TryGetValue(cacheKey, out IReadOnlyList<CategoryDTO>? cachedValue))
+            {
+                _logger.LogInformation("Cache HIT for {CacheKey} - returning cached data", cacheKey);
+                return cachedValue!;
+            }
+
+            _logger.LogInformation("Cache MISS for {CacheKey} - fetching from database", cacheKey);
+
+            return await _cache.GetOrCreateAsync(
+                cacheKey,
+                async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+
+                    var items = await _db.Categories
+                        .AsNoTracking()
+                        .Where(c => c.IsActive)
+                        .OrderBy(c => c.Id)
+                        .Select(c => CategoryMapper.ToDto(c))
+                        .ToListAsync(ct);
+
+                    _logger.LogInformation("Cached {Count} active categories for {CacheKey}", items.Count, cacheKey);
+                    return (IReadOnlyList<CategoryDTO>)items;
+                }) ?? new List<CategoryDTO>();
         }
 
         public async Task<CategoryDetailDTO?> GetActiveDetailAsync(int id, CancellationToken ct)
         {
-            return await _db.Categories
-                .AsNoTracking()
-                .Include(c => c.SubCategories)
-                .Include(c => c.ProductCategories)
-                .Where(c => c.Id == id && c.IsActive)
-                .Select(c => CategoryMapper.ToDetailDto(c))
-                .FirstOrDefaultAsync(ct);
+            var cacheKey = CategoryCacheKeys.GetDetailKey(id);
+
+            return await _cache.GetOrCreateAsync(
+                cacheKey,
+                async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+
+                    var result = await _db.Categories
+                        .AsNoTracking()
+                        .Include(c => c.SubCategories)
+                        .Include(c => c.ProductCategories)
+                        .Where(c => c.Id == id && c.IsActive)
+                        .Select(c => CategoryMapper.ToDetailDto(c))
+                        .FirstOrDefaultAsync(ct);
+
+                    if (result == null)
+                    {
+                        entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(10);
+                    }
+
+                    return result;
+                });
+        }
+
+        /// <summary>
+        /// Invalidates all category caches
+        /// </summary>
+        private void InvalidateAllCaches()
+        {
+            _cache.Remove(CategoryCacheKeys.AllCategories);
+            _cache.Remove(CategoryCacheKeys.ActiveCategories);
+            _logger.LogInformation("Cache INVALIDATED - All category caches cleared");
         }
 
         public async Task<int> CreateAsync(CategoryCreateDTO dto, CancellationToken ct)
@@ -58,6 +113,10 @@ namespace BusinessLayer.Services.Category
                 var entity = CategoryMapper.FromCreateDto(dto);
                 _db.Categories.Add(entity);
                 await _db.SaveChangesAsync(ct);
+
+                // Invalidate caches after successful creation
+                InvalidateAllCaches();
+
                 _logger.LogInformation("Created category with ID {CategoryId}", entity.Id);
                 return entity.Id;
             }
@@ -88,6 +147,11 @@ namespace BusinessLayer.Services.Category
 
             CategoryMapper.ApplyUpdate(entity, dto);
             await _db.SaveChangesAsync(ct);
+
+            // Invalidate caches after successful update
+            InvalidateAllCaches();
+            _cache.Remove(CategoryCacheKeys.GetDetailKey(id));
+
             _logger.LogInformation("Updated category with ID {CategoryId}", id);
             return true;
         }
@@ -103,6 +167,11 @@ namespace BusinessLayer.Services.Category
             entity.IsActive = false;
             entity.Updated = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
+
+            // Invalidate caches after successful deletion
+            InvalidateAllCaches();
+            _cache.Remove(CategoryCacheKeys.GetDetailKey(id));
+
             _logger.LogInformation("Soft deleted category with ID {CategoryId}", id);
             return true;
         }

@@ -135,6 +135,9 @@ builder.Services.AddScoped<IUnitOfWork>(provider =>
 
 Directory.CreateDirectory(imagesFolderPath);
 
+// Memory Cache
+builder.Services.AddMemoryCache();
+
 // ********************************************
 // Service registrations
 builder.Services.AddScoped<IProductFacade, ProductFacade>();
