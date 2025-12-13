@@ -1,0 +1,57 @@
+@model IEnumerable<DataAccessLayer.Models.Category>
+
+<div class="category-sidebar">
+    <h5 class="sidebar-title">Categories</h5>
+    <ul class="list-unstyled category-list">
+        <li>
+            <a href="/TestOrder/Index" class="category-link @(ViewContext.HttpContext.Request.Query["categoryId"].Count == 0 ? "active" : "")">
+                All Products
+            </a>
+        </li>
+        @foreach (var category in Model)
+        {
+            var categoryId = ViewContext.HttpContext.Request.Query["categoryId"].ToString();
+            var isActive = categoryId == category.Id.ToString();
+            var hasSubcategories = category.SubCategories != null && category.SubCategories.Any(sc => sc.IsActive);
+
+            // Check if any subcategory is selected
+            var hasActiveSubcategory = hasSubcategories && category.SubCategories!.Any(sc => sc.Id.ToString() == categoryId);
+
+            <li class="parent-category-item">
+                <div class="parent-category-wrapper">
+                    @if (hasSubcategories)
+                    {
+                        <button class="category-toggle @(isActive || hasActiveSubcategory ? "expanded" : "")"
+                                data-category-id="@category.Id"
+                                type="button"
+                                aria-label="Toggle subcategories">
+                            <i class="toggle-icon">▶</i>
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="category-spacer"></span>
+                    }
+                    <a href="/TestOrder/Index?categoryId=@category.Id" class="category-link @(isActive ? "active" : "")">
+                        @category.Name
+                    </a>
+                </div>
+
+                @if (hasSubcategories)
+                {
+                    <ul class="list-unstyled subcategory-list @(isActive || hasActiveSubcategory ? "show" : "")" data-parent-id="@category.Id">
+                        @foreach (var subcategory in category.SubCategories!.Where(sc => sc.IsActive).OrderBy(sc => sc.Name))
+                        {
+                            var isSubActive = categoryId == subcategory.Id.ToString();
+                            <li>
+                                <a href="/TestOrder/Index?categoryId=@subcategory.Id" class="category-link subcategory-link @(isSubActive ? "active" : "")">
+                                    @subcategory.Name
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </li>
+        }
+    </ul>
+</div>

@@ -15,7 +15,8 @@ public class HomeController : Controller
 
     public IActionResult Index()
     {
-        return View();
+        // Redirect to Browse Products page (the main shop page)
+        return RedirectToAction("Index", "TestOrder");
     }
 
     public IActionResult Privacy()

@@ -34,7 +34,7 @@ namespace MusicoStore.Web.Controllers
         }
 
         // GET: /TestOrder
-        public async Task<IActionResult> Index(CancellationToken ct = default)
+        public async Task<IActionResult> Index(int? categoryId, CancellationToken ct = default)
         {
             var user = await _userManager.GetUserAsync(User);
             if (user == null)
@@ -43,13 +43,22 @@ namespace MusicoStore.Web.Controllers
             }
 
             // Get available products for browsing
-            var products = await _db.Products
-                .Where(p => p.IsActive && p.Stock > 0)
-                .Take(10)
+            IQueryable<Product> query = _db.Products
+                .Where(p => p.IsActive && p.Stock > 0);
+
+            // Filter by category if specified
+            if (categoryId.HasValue)
+            {
+                query = query.Where(p => p.ProductCategories!.Any(pc => pc.CategoryID == categoryId.Value && pc.IsActive));
+            }
+
+            var products = await query
+                .Take(50)
                 .ToListAsync(ct);
 
             ViewBag.Products = products;
             ViewBag.UserId = user.Id;
+            ViewBag.SelectedCategoryId = categoryId;
 
             return View();
         }

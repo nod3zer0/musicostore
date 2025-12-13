@@ -62,6 +62,7 @@ builder.Services.AddScoped<BusinessLayer.Facades.IProductFacade, BusinessLayer.F
 builder.Services.AddScoped<BusinessLayer.Services.Search.ISearchService, BusinessLayer.Services.Search.SearchService>();
 builder.Services.AddScoped<BusinessLayer.Services.GiftCard.IGiftCardService, BusinessLayer.Services.GiftCard.GiftCardService>();
 builder.Services.AddScoped<BusinessLayer.Services.CouponCode.ICouponCodeService, BusinessLayer.Services.CouponCode.CouponCodeService>();
+builder.Services.AddScoped<BusinessLayer.Services.Category.ICategoryService, BusinessLayer.Services.Category.CategoryService>();
 
 // Register Web Services
 builder.Services.AddScoped<ICartService, CartService>();

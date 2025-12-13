@@ -2,7 +2,10 @@
 @{
     ViewData["Title"] = "Browse Products";
     var products = ViewBag.Products as List<Product>;
+    var selectedCategoryId = ViewBag.SelectedCategoryId as int?;
 }
+
+@await Component.InvokeAsync("CategoryBreadcrumb", new { categoryId = selectedCategoryId })
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>Browse Products</h2>
