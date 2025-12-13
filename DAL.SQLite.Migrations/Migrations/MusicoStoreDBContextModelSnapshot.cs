@@ -15,11 +15,7 @@ namespace DAL.SQLite.Migrations.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.0")
-                .HasAnnotation("Proxies:ChangeTracking", false)
-                .HasAnnotation("Proxies:CheckEquality", false)
-                .HasAnnotation("Proxies:LazyLoading", true);
+            modelBuilder.HasAnnotation("ProductVersion", "8.0.0");
 
             modelBuilder.Entity("DataAccessLayer.Models.Address", b =>
                 {
@@ -135,6 +131,92 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("DataAccessLayer.Models.CouponCode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("GiftCardId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsUsed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("UsedInOrderId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("GiftCardId");
+
+                    b.HasIndex("IsUsed");
+
+                    b.HasIndex("UsedInOrderId");
+
+                    b.ToTable("CouponCodes");
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.GiftCard", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ValidFrom")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ValidTo")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ValidFrom");
+
+                    b.HasIndex("ValidTo");
+
+                    b.ToTable("GiftCards");
+                });
+
             modelBuilder.Entity("DataAccessLayer.Models.Manufacturer", b =>
                 {
                     b.Property<int>("Id")
@@ -182,8 +264,16 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.Property<int?>("AddressId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("AppliedCouponCodeId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("Created")
                         .HasColumnType("TEXT");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
@@ -206,6 +296,8 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AddressId");
+
+                    b.HasIndex("AppliedCouponCodeId");
 
                     b.HasIndex("UserId");
 
@@ -588,11 +680,34 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.Navigation("ParentCategory");
                 });
 
+            modelBuilder.Entity("DataAccessLayer.Models.CouponCode", b =>
+                {
+                    b.HasOne("DataAccessLayer.Models.GiftCard", "GiftCard")
+                        .WithMany("CouponCodes")
+                        .HasForeignKey("GiftCardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DataAccessLayer.Models.Order", "UsedInOrder")
+                        .WithMany()
+                        .HasForeignKey("UsedInOrderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("GiftCard");
+
+                    b.Navigation("UsedInOrder");
+                });
+
             modelBuilder.Entity("DataAccessLayer.Models.Order", b =>
                 {
                     b.HasOne("DataAccessLayer.Models.Address", "Address")
                         .WithMany("Orders")
                         .HasForeignKey("AddressId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("DataAccessLayer.Models.CouponCode", "AppliedCouponCode")
+                        .WithMany()
+                        .HasForeignKey("AppliedCouponCodeId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("DataAccessLayer.Models.User", "User")
@@ -602,6 +717,8 @@ namespace DAL.SQLite.Migrations.Migrations
                         .IsRequired();
 
                     b.Navigation("Address");
+
+                    b.Navigation("AppliedCouponCode");
 
                     b.Navigation("User");
                 });
@@ -724,6 +841,11 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.Navigation("ProductCategories");
 
                     b.Navigation("SubCategories");
+                });
+
+            modelBuilder.Entity("DataAccessLayer.Models.GiftCard", b =>
+                {
+                    b.Navigation("CouponCodes");
                 });
 
             modelBuilder.Entity("DataAccessLayer.Models.Manufacturer", b =>

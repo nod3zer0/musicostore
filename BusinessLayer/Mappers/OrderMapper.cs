@@ -70,6 +70,8 @@ public static class OrderMapper
             Status = OrderStatus.Pending,
             UserId = dto.UserId,
             AddressId = dto.AddressId,
+            AppliedCouponCodeId = dto.AppliedCouponCodeId,
+            DiscountAmount = dto.DiscountAmount,
             Created = DateTime.UtcNow,
             IsActive = true
         };

@@ -1,0 +1,67 @@
+@using MusicoStore.Web.Helpers
+@inject ICurrencyFormatter CurrencyFormatter
+@model BusinessLayer.DTOs.GiftCard.GiftCardUpdateDto
+
+@{
+    ViewData["Title"] = "Edit Gift Card";
+}
+
+<div class="container mt-4">
+    <h2>Edit Gift Card</h2>
+    <hr />
+
+    <div class="row">
+        <div class="col-md-8">
+            <form asp-action="Edit" method="post">
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" placeholder="e.g., Summer Sale 2025" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="DiscountAmount" class="form-label"></label>
+                    <div class="input-group">
+                        <input asp-for="DiscountAmount" class="form-control" type="number" step="0.01" />
+                        <span class="input-group-text">@CurrencyFormatter.GetCurrencySymbol()</span>
+                    </div>
+                    <span asp-validation-for="DiscountAmount" class="text-danger"></span>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="ValidFrom" class="form-label"></label>
+                        <input asp-for="ValidFrom" class="form-control" type="date" />
+                        <span asp-validation-for="ValidFrom" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="ValidTo" class="form-label"></label>
+                        <input asp-for="ValidTo" class="form-control" type="date" />
+                        <span asp-validation-for="ValidTo" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> Note: You cannot modify the number of coupon codes after creation.
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

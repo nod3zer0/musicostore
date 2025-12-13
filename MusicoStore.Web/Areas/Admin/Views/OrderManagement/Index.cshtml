@@ -45,7 +45,7 @@
                         <td>@orderNumber</td>
                         <td>@order.OrderDate.ToString("yyyy-MM-dd HH:mm")</td>
                         <td>@order.UserEmail</td>
-                        <td>@order.TotalAmount.ToString("C")</td>
+                        <td>@order.TotalAmount.FormatCurrency()</td>
                         <td>
                             @switch (order.Status)
                             {

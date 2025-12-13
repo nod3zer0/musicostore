@@ -1,3 +1,5 @@
+using BusinessLayer.DTOs.CouponCode;
+using BusinessLayer.Services.CouponCode;
 using BusinessLayer.Services.Products;
 using MusicoStore.Web.Models;
 using System.Text.Json;
@@ -7,13 +9,19 @@ namespace MusicoStore.Web.Services
     public class CartService : ICartService
     {
         private const string CartSessionKey = "ShoppingCart";
+        private const string CouponSessionKey = "AppliedCoupon";
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly IProductService _productService;
+        private readonly ICouponCodeService _couponCodeService;
 
-        public CartService(IHttpContextAccessor httpContextAccessor, IProductService productService)
+        public CartService(
+            IHttpContextAccessor httpContextAccessor,
+            IProductService productService,
+            ICouponCodeService couponCodeService)
         {
             _httpContextAccessor = httpContextAccessor;
             _productService = productService;
+            _couponCodeService = couponCodeService;
         }
 
         private ISession Session => _httpContextAccessor.HttpContext!.Session;
@@ -139,16 +147,98 @@ namespace MusicoStore.Web.Services
             await Task.CompletedTask;
         }
 
-        public async Task<decimal> GetCartTotalAsync()
+        public async Task<decimal> GetCartSubtotalAsync()
         {
             var items = await GetCartItemsAsync();
             return items.Sum(x => x.Subtotal);
+        }
+
+        [Obsolete("Use GetFinalTotalAsync instead which includes discount")]
+        public async Task<decimal> GetCartTotalAsync()
+        {
+            return await GetFinalTotalAsync();
         }
 
         public async Task<int> GetCartItemCountAsync()
         {
             var items = await GetCartItemsAsync();
             return items.Sum(x => x.Quantity);
+        }
+
+        // Gift Card Methods
+        public async Task<CouponValidationResultDto> ApplyCouponCodeAsync(string couponCode)
+        {
+            var validation = await _couponCodeService.ValidateCouponCodeAsync(couponCode);
+
+            if (validation.IsValid)
+            {
+                var couponJson = JsonSerializer.Serialize(validation);
+                Session.SetString(CouponSessionKey, couponJson);
+            }
+
+            return validation;
+        }
+
+        public async Task RemoveCouponCodeAsync()
+        {
+            Session.Remove(CouponSessionKey);
+            await Task.CompletedTask;
+        }
+
+        public async Task<CouponValidationResultDto?> GetAppliedCouponAsync()
+        {
+            var couponJson = Session.GetString(CouponSessionKey);
+            if (string.IsNullOrEmpty(couponJson))
+            {
+                return null;
+            }
+
+            var coupon = JsonSerializer.Deserialize<CouponValidationResultDto>(couponJson);
+
+            // Re-validate the coupon to ensure it's still valid
+            if (coupon != null && !string.IsNullOrEmpty(coupon.CouponCode))
+            {
+                var revalidation = await _couponCodeService.ValidateCouponCodeAsync(coupon.CouponCode);
+
+                if (!revalidation.IsValid)
+                {
+                    await RemoveCouponCodeAsync();
+                    return null;
+                }
+            }
+
+            return await Task.FromResult(coupon);
+        }
+
+        public async Task<decimal> GetDiscountAmountAsync()
+        {
+            var coupon = await GetAppliedCouponAsync();
+            if (coupon == null || !coupon.IsValid)
+            {
+                return 0;
+            }
+
+            var subtotal = await GetCartSubtotalAsync();
+
+            // Discount cannot exceed subtotal
+            return Math.Min(coupon.DiscountAmount, subtotal);
+        }
+
+        public async Task<decimal> GetFinalTotalAsync()
+        {
+            var subtotal = await GetCartSubtotalAsync();
+            var discount = await GetDiscountAmountAsync();
+
+            return Math.Max(0, subtotal - discount);
+        }
+
+        public async Task MarkCouponAsUsedAsync(int orderId)
+        {
+            var coupon = await GetAppliedCouponAsync();
+            if (coupon?.CouponCodeId != null)
+            {
+                await _couponCodeService.MarkAsUsedAsync(coupon.CouponCodeId.Value, orderId);
+            }
         }
 
         private void SaveCart(List<CartItem> cart)

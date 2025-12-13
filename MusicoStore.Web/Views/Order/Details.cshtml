@@ -63,7 +63,7 @@
                     <dd class="col-sm-8">@Model.OrderDate.ToString("MMMM dd, yyyy HH:mm")</dd>
 
                     <dt class="col-sm-4">Order Total:</dt>
-                    <dd class="col-sm-8"><strong class="fs-5">@Model.TotalAmount.ToString("C")</strong></dd>
+                    <dd class="col-sm-8"><strong class="fs-5">@Model.TotalAmount.FormatCurrency()</strong></dd>
                 </dl>
             </div>
         </div>
@@ -91,15 +91,15 @@
                                 <tr>
                                     <td>@item.ProductName</td>
                                     <td class="text-center">@item.Quantity</td>
-                                    <td class="text-end">@item.PriceAtPurchase.ToString("C")</td>
-                                    <td class="text-end">@((item.Quantity * item.PriceAtPurchase).ToString("C"))</td>
+                                    <td class="text-end">@item.PriceAtPurchase.FormatCurrency()</td>
+                                    <td class="text-end">@((item.Quantity * item.PriceAtPurchase).FormatCurrency())</td>
                                 </tr>
                             }
                         </tbody>
                         <tfoot>
                             <tr>
                                 <td colspan="3" class="text-end"><strong>Total:</strong></td>
-                                <td class="text-end"><strong>@Model.TotalAmount.ToString("C")</strong></td>
+                                <td class="text-end"><strong>@Model.TotalAmount.FormatCurrency()</strong></td>
                             </tr>
                         </tfoot>
                     </table>

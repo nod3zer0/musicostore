@@ -42,9 +42,9 @@
                                                 @item.ProductName
                                             </div>
                                         </td>
-                                        <td>@item.Price.ToString("C")</td>
+                                        <td>@item.Price.FormatCurrency()</td>
                                         <td>@item.Quantity</td>
-                                        <td>@item.Subtotal.ToString("C")</td>
+                                        <td>@item.Subtotal.FormatCurrency()</td>
                                     </tr>
                                 }
                             }
@@ -107,10 +107,26 @@
                 <h5>Order Summary</h5>
             </div>
             <div class="card-body">
+                @{
+                    var appliedCoupon = ViewBag.AppliedCoupon as BusinessLayer.DTOs.CouponCode.CouponValidationResultDto;
+                    var discountAmount = ViewBag.DiscountAmount as decimal? ?? 0m;
+                    var subtotal = total ?? 0m;
+                    var finalTotal = subtotal - discountAmount;
+                }
+
                 <div class="d-flex justify-content-between mb-2">
                     <span>Subtotal:</span>
-                    <strong>@total?.ToString("C")</strong>
+                    <strong>@subtotal.FormatCurrency()</strong>
                 </div>
+
+                @if (appliedCoupon != null && appliedCoupon.IsValid && discountAmount > 0)
+                {
+                    <div class="d-flex justify-content-between mb-2 text-success">
+                        <span>Discount (@appliedCoupon.CouponCode):</span>
+                        <strong>-@discountAmount.FormatCurrency()</strong>
+                    </div>
+                }
+
                 <div class="d-flex justify-content-between mb-2">
                     <span>Shipping:</span>
                     <span class="text-success">FREE</span>
@@ -118,7 +134,7 @@
                 <hr>
                 <div class="d-flex justify-content-between mb-3">
                     <h5>Total:</h5>
-                    <h5 class="text-primary">@total?.ToString("C")</h5>
+                    <h5 class="text-primary">@finalTotal.FormatCurrency()</h5>
                 </div>
 
                 <button type="submit" form="checkoutForm" class="btn btn-success btn-lg w-100 mb-2">

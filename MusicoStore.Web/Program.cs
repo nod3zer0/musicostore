@@ -7,6 +7,9 @@ using MusicoStore.Web.Services;
 using BusinessLayer.Services.Order;
 using BusinessLayer.Services.Address;
 
+using MusicoStore.Web.Models;
+using MusicoStore.Web.Helpers;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Configure Graylog logging
@@ -32,6 +35,12 @@ builder.Logging.AddGelf(options =>
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
+// Configure Currency Settings
+var currencySettings = builder.Configuration.GetSection("Currency").Get<CurrencySettings>() ?? new CurrencySettings();
+var culture = new System.Globalization.CultureInfo(currencySettings.Culture);
+builder.Services.AddSingleton<ICurrencyFormatter>(sp =>
+    new CurrencyFormatter(currencySettings.Symbol, culture));
+
 // Register database initializer
 builder.Services.AddScoped<IDbInitializer, DbInitializer>();
 
@@ -51,6 +60,8 @@ builder.Services.AddScoped<BusinessLayer.Services.Image.IImageService, BusinessL
 builder.Services.AddScoped<BusinessLayer.Services.AuditLog.IAuditLogService, BusinessLayer.Services.AuditLog.AuditLogService>();
 builder.Services.AddScoped<BusinessLayer.Facades.IProductFacade, BusinessLayer.Facades.ProductFacade>();
 builder.Services.AddScoped<BusinessLayer.Services.Search.ISearchService, BusinessLayer.Services.Search.SearchService>();
+builder.Services.AddScoped<BusinessLayer.Services.GiftCard.IGiftCardService, BusinessLayer.Services.GiftCard.GiftCardService>();
+builder.Services.AddScoped<BusinessLayer.Services.CouponCode.ICouponCodeService, BusinessLayer.Services.CouponCode.CouponCodeService>();
 
 // Register Web Services
 builder.Services.AddScoped<ICartService, CartService>();
@@ -102,6 +113,10 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 var app = builder.Build();
+
+// Initialize Currency Extensions
+var currencyFormatter = app.Services.GetRequiredService<ICurrencyFormatter>();
+CurrencyExtensions.Initialize(currencyFormatter);
 
 // Initialize database
 using (var scope = app.Services.CreateScope())

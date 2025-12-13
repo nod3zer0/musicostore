@@ -26,6 +26,17 @@ namespace DataAccessLayer.Configurations
                    .HasForeignKey(o => o.AddressId)
                    .OnDelete(DeleteBehavior.SetNull);
 
+            // CouponCode relationship - SET NULL (delete CouponCode → AppliedCouponCodeId = NULL)
+            builder.HasOne(o => o.AppliedCouponCode)
+                   .WithMany()
+                   .HasForeignKey(o => o.AppliedCouponCodeId)
+                   .OnDelete(DeleteBehavior.SetNull)
+                   .IsRequired(false);
+
+            builder.Property(o => o.DiscountAmount)
+                   .HasColumnType("decimal(18,2)")
+                   .HasDefaultValue(0);
+
             // Data seeding is now handled by DatabaseSeeder using Bogus
         }
     }

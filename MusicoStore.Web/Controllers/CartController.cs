@@ -32,6 +32,14 @@ namespace MusicoStore.Web.Controllers
         public async Task<IActionResult> Index()
         {
             var items = await _cartService.GetCartItemsAsync();
+
+            // Get applied coupon and discount
+            var appliedCoupon = await _cartService.GetAppliedCouponAsync();
+            var discountAmount = await _cartService.GetDiscountAmountAsync();
+
+            ViewBag.AppliedCoupon = appliedCoupon;
+            ViewBag.DiscountAmount = discountAmount;
+
             return View(items);
         }
 
@@ -110,9 +118,15 @@ namespace MusicoStore.Web.Controllers
             var userId = GetCurrentUserId();
             var addresses = await _addressService.GetUserAddressesAsync(userId, CancellationToken.None);
 
+            // Get applied coupon and discount
+            var appliedCoupon = await _cartService.GetAppliedCouponAsync();
+            var discountAmount = await _cartService.GetDiscountAmountAsync();
+
             ViewBag.Addresses = addresses.ToList();
             ViewBag.CartItems = items;
-            ViewBag.Total = await _cartService.GetCartTotalAsync();
+            ViewBag.Total = items.Sum(x => x.Subtotal);
+            ViewBag.AppliedCoupon = appliedCoupon;
+            ViewBag.DiscountAmount = discountAmount;
 
             return View();
         }
@@ -139,6 +153,10 @@ namespace MusicoStore.Web.Controllers
 
             var userId = GetCurrentUserId();
 
+            // Get applied coupon and discount
+            var appliedCoupon = await _cartService.GetAppliedCouponAsync();
+            var discountAmount = await _cartService.GetDiscountAmountAsync();
+
             var orderDto = new OrderCreateDTO
             {
                 UserId = userId,
@@ -147,12 +165,21 @@ namespace MusicoStore.Web.Controllers
                 {
                     ProductId = item.ProductId,
                     Quantity = item.Quantity
-                }).ToList()
+                }).ToList(),
+                AppliedCouponCodeId = appliedCoupon?.CouponCodeId,
+                DiscountAmount = discountAmount
             };
 
             try
             {
                 var orderId = await _orderService.CreateAsync(orderDto, CancellationToken.None);
+
+                // Mark coupon as used if one was applied
+                if (appliedCoupon != null)
+                {
+                    await _cartService.MarkCouponAsUsedAsync(orderId);
+                }
+
                 await _cartService.ClearCartAsync();
 
                 var orderNumber = $"{DateTime.UtcNow:yyyyMMdd}-{orderId:D4}";
@@ -164,6 +191,54 @@ namespace MusicoStore.Web.Controllers
                 TempData["ErrorMessage"] = $"Failed to place order: {ex.Message}";
                 return RedirectToAction(nameof(Checkout));
             }
+        }
+
+        /// <summary>
+        /// Applies a coupon code to the cart
+        /// </summary>
+        [HttpPost]
+        public async Task<IActionResult> ApplyCoupon(string couponCode)
+        {
+            if (string.IsNullOrWhiteSpace(couponCode))
+            {
+                TempData["ErrorMessage"] = "Please enter a coupon code";
+                return RedirectToAction(nameof(Index));
+            }
+
+            try
+            {
+                var result = await _cartService.ApplyCouponCodeAsync(couponCode);
+
+                if (result.IsValid)
+                {
+                    TempData["SuccessMessage"] = "Coupon code applied successfully!";
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = result.ErrorMessage ?? "Invalid coupon code";
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Failed to apply coupon code";
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        /// <summary>
+        /// Removes the applied coupon from the cart
+        /// </summary>
+        [HttpPost]
+        public async Task<IActionResult> RemoveCoupon()
+        {
+            await _cartService.RemoveCouponCodeAsync();
+            TempData["SuccessMessage"] = "Coupon code removed";
+            return RedirectToAction(nameof(Index));
         }
 
         #region Helper Methods
