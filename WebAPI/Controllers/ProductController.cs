@@ -1,9 +1,12 @@
 ﻿using BusinessLayer.DTOs.Product;
 using BusinessLayer.QueryObjects.Product;
 using BusinessLayer.Services.Products;
+using DataAccessLayer.Models;
 using Microsoft.AspNetCore.Mvc;
+using MusicoStore.Extensions;
 using MusicoStore.Mappers;
 using MusicoStore.Models.Product;
+using System.Security.Claims;
 
 namespace MusicoStore.Controllers
 {
@@ -30,6 +33,22 @@ namespace MusicoStore.Controllers
             return Ok(result);
         }
 
+        [HttpGet("paged")]
+        public async Task<IActionResult> GetAllProductsPaged(
+            [FromQuery] ProductFilterModel filter,
+            [FromQuery] int page = 1,
+            [FromQuery] int? pageSize = null,
+            CancellationToken ct = default)
+        {
+            var dtoFilter = ProductApiMapper.ToFilterDto(filter);
+
+            var pagedDtos = await _productService.GetAllAsyncPaginated(dtoFilter, ct, page, pageSize);
+
+            var result = ProductApiMapper.ToPaginatedModel(pagedDtos);
+
+            return Ok(result);
+        }
+
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetDetail(int id, CancellationToken ct = default)
         {
@@ -52,8 +71,10 @@ namespace MusicoStore.Controllers
                 return ValidationProblem(ModelState);
             }
 
+            int? userId = this.GetActorUserId();
+
             var dto = ProductApiMapper.ToCreateDto(model);
-            var id = await _productService.CreateAsync(dto, ct);
+            var id = await _productService.CreateAsync(dto, ct, userId);
 
             return CreatedAtAction(nameof(GetDetail), new { id }, new { id });
         }
@@ -71,8 +92,10 @@ namespace MusicoStore.Controllers
                 return ValidationProblem(ModelState);
             }
 
+            int? userId = this.GetActorUserId();
+
             var dto = ProductApiMapper.ToUpdateDto(model);
-            var ok = await _productService.UpdateAsync(id, dto, allowInactive, ct);
+            var ok = await _productService.UpdateAsync(id, dto, allowInactive, ct, userId);
 
             return ok ? NoContent() : NotFound();
         }
@@ -80,7 +103,9 @@ namespace MusicoStore.Controllers
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id, CancellationToken ct = default)
         {
-            var ok = await _productService.SoftDeleteAsync(id, ct);
+            int? userId = this.GetActorUserId();
+
+            var ok = await _productService.SoftDeleteAsync(id, ct, userId);
             return ok ? NoContent() : NotFound();
         }
     }

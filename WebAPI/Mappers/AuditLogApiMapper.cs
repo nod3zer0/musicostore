@@ -15,7 +15,7 @@ namespace MusicoStore.Mappers
             {
                 Id = dto.Id,
                 EntityId = dto.EntityId,
-                EditedBy = dto.EditedBy,
+                EditedBy = dto.EditedBy == null ? null : UserApiMapper.ToModel(dto.EditedBy),
                 EditedAt = dto.EditedAt,
                 PrevEntityStateJson = dto.EntityJson,
                 Action = dto.Action
@@ -30,7 +30,7 @@ namespace MusicoStore.Mappers
             return new AuditLogOverviewModel
             {
                 EntityId = dto.EntityId,
-                LastEditedBy = dto.LastEditedBy,
+                LastEditedBy = dto.LastEditedBy == null ? null : UserApiMapper.ToModel(dto.LastEditedBy),
                 LastEditedAt = dto.LastEditedAt,
                 EditCount = dto.ChangeCount,
                 PrevEntityStateJson = dto.LastEntityJson,

@@ -1,14 +1,4 @@
-using BusinessLayer.Facades;
-using BusinessLayer.Services.Address;
-using BusinessLayer.Services.AuditLog;
-using BusinessLayer.Services.Category;
-using BusinessLayer.Services.Image;
-using BusinessLayer.Services.Manufacturer;
-using BusinessLayer.Services.Order;
-using BusinessLayer.Services.OrderItem;
-using BusinessLayer.Services.Products;
-using BusinessLayer.Services.Search;
-using BusinessLayer.Services.User;
+using BusinessLayer;
 using DataAccessLayer.Data;
 using DataAccessLayer.Models;
 using DataAccessLayer.Seeding;
@@ -64,7 +54,7 @@ builder.Services.AddSwaggerGen(c =>
     // Configure Swagger to accept a static token
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
-        Description = "Enter the API key as follows: \'Bearer REDACTED_DEV_TOKEN\'",
+        Description = "Enter the API key as follows: \'Bearer REDACTED_DEV_TOKEN\', this can be changed in appsetting",
         Name = "Authorization",
         In = ParameterLocation.Header,
         Type = SecuritySchemeType.ApiKey,
@@ -150,20 +140,9 @@ Directory.CreateDirectory(imagesFolderPath);
 // Memory Cache
 builder.Services.AddMemoryCache();
 
-// ********************************************
-// Service registrations
-builder.Services.AddScoped<IProductFacade, ProductFacade>();
-builder.Services.AddScoped<IProductService, ProductService>();
-builder.Services.AddScoped<IImageService, ImageService>();
-builder.Services.AddScoped<IManufacturerService, ManufacturerService>();
-builder.Services.AddScoped<ICategoryService, CategoryService>();
-builder.Services.AddScoped<IAuditLogService, AuditLogService>();
-builder.Services.AddScoped<IOrderService, OrderService>();
-builder.Services.AddScoped<IOrderItemService, OrderItemService>();
-builder.Services.AddScoped<IAddressService, AddressService>();
-builder.Services.AddScoped<IUserService, UserService>();
-builder.Services.AddScoped<ISearchService, SearchService>();
 
+// Service registrations
+builder.Services.AddBusinessServices();
 
 
 var app = builder.Build();
@@ -173,15 +152,7 @@ if (builder.Configuration.GetValue("ApplyMigrationsOnStartup", false))
 {
     using (var scope = app.Services.CreateScope())
     {
-        var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<MusicoStoreDBContext>>();
-        await using var db = await factory.CreateDbContextAsync();
-
-        await db.Database.MigrateAsync();
-
-        // Seed data using Bogus
-        await DatabaseSeeder.SeedAsync(db);
-
-        await RoleInitializer.InitializeAsync(scope.ServiceProvider);
+        await DbInitializer.InitializeAsync(scope.ServiceProvider);
     }
 }
 

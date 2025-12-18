@@ -1,4 +1,5 @@
 ﻿using BusinessLayer.DTOs.AuditLog;
+using BusinessLayer.DTOs.Common;
 using BusinessLayer.DTOs.Product;
 using BusinessLayer.Facades;
 using BusinessLayer.QueryObjects.Product;
@@ -48,6 +49,64 @@ namespace BusinessLayer.Services.Products
             return items;
         }
 
+        public async Task<PaginatedResultDTO<ProductDTO>> GetAllAsyncPaginated(
+            ProductFilterDTO filter,
+            CancellationToken ct,
+            int page = 1,
+            int? pageSize = null)
+        {
+            var query = ProductQueryBuilder.BuildQuery(_db.Products, filter)
+                .Include(p => p.Manufacturer)
+                .Include(p => p.PrimaryCategory);
+
+            var totalCount = await query.CountAsync(ct);
+
+            if (!pageSize.HasValue)
+            {
+                pageSize = totalCount;
+            }
+
+            if (pageSize.Value <= 0)
+            {
+                pageSize = 1;
+            }
+
+            var totalPages = (int)Math.Ceiling((double)totalCount / pageSize.Value);
+
+            if (totalPages <= 0)
+            {
+                return new PaginatedResultDTO<ProductDTO>
+                {
+                    Items = Array.Empty<ProductDTO>(),
+                    Page = 1,
+                    PageSize = pageSize.Value,
+                    TotalPages = 0,
+                    TotalCount = 0
+                };
+            }
+
+            page = Math.Max(1, Math.Min(page, totalPages));
+
+            var pagedQuery = query
+                .OrderBy(p => p.Id)
+                .Skip((page - 1) * pageSize.Value)
+                .Take(pageSize.Value);
+
+            var items = await pagedQuery
+                .Select(p => ProductMapper.ToDto(p))
+                .ToListAsync(ct);
+
+            return new PaginatedResultDTO<ProductDTO>
+            {
+                Items = items,
+                Page = page,
+                PageSize = pageSize.Value,
+                TotalPages = totalPages,
+                TotalCount = totalCount
+            };
+        }
+
+
         public async Task<ProductDetailDTO?> GetDetailAsync(int id, CancellationToken ct)
         {
             return await _db.Products
@@ -59,7 +118,7 @@ namespace BusinessLayer.Services.Products
                 .FirstOrDefaultAsync(ct);
         }
 
-        public async Task<int> CreateAsync(ProductCreateDTO dto, CancellationToken ct)
+        public async Task<int> CreateAsync(ProductCreateDTO dto, CancellationToken ct, int? UserId = null)
         {
             await using var transaction = await _db.Database.BeginTransactionAsync(ct);
 
@@ -109,7 +168,7 @@ namespace BusinessLayer.Services.Products
                 await _db.SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);
 
-                await AuditLog(entity, "Create", "unknown", ct);
+                await AuditLog(entity, "Create", ct, UserId);
 
                 return entity.Id;
             }
@@ -121,7 +180,7 @@ namespace BusinessLayer.Services.Products
             }
         }
 
-        public async Task<bool> UpdateAsync(int id, ProductUpdateDTO dto, bool allowInactive, CancellationToken ct)
+        public async Task<bool> UpdateAsync(int id, ProductUpdateDTO dto, bool allowInactive, CancellationToken ct, int? UserId = null)
         {
             var entity = await _db.Products
                 .Include(p => p.ProductCategories)
@@ -206,12 +265,12 @@ namespace BusinessLayer.Services.Products
 
             await _db.SaveChangesAsync(ct);
 
-            await AuditLog(entity, "Update", "unknown", ct);
+            await AuditLog(entity, "Update", ct, UserId);
 
             return true;
         }
 
-        public async Task<bool> SoftDeleteAsync(int id, CancellationToken ct)
+        public async Task<bool> SoftDeleteAsync(int id, CancellationToken ct, int? UserId = null)
         {
             var entity = await _db.Products.FirstOrDefaultAsync(p => p.Id == id && p.IsActive, ct);
             if (entity is null)
@@ -222,11 +281,11 @@ namespace BusinessLayer.Services.Products
             entity.IsActive = false;
             entity.Updated = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
-            await AuditLog(entity, "Delete", "unknown", ct);
+            await AuditLog(entity, "Delete", ct, UserId);
             return true;
         }
 
-        private async Task AuditLog(Product product, string action, string author = "unknown", CancellationToken ct = default)
+        private async Task AuditLog(Product product, string action, CancellationToken ct = default, int? author = null)
         {
             string entityJson = CreateProductSnapshot(product);
             var logDto = new AuditLogCreateDTO
@@ -242,7 +301,6 @@ namespace BusinessLayer.Services.Products
 
         private string CreateProductSnapshot(Product entity)
         {
-            // Create a simple snapshot with only scalar properties to avoid circular reference issues
             var snapshot = new
             {
                 entity.Id,
