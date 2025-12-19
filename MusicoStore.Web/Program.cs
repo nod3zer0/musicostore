@@ -1,14 +1,14 @@
+using BusinessLayer.Services.Address;
+using BusinessLayer.Services.Order;
 using DataAccessLayer.Data;
 using DataAccessLayer.Models;
+using DataAccessLayer.Seeding;
 using Gelf.Extensions.Logging;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using MusicoStore.Web.Services;
-using BusinessLayer.Services.Order;
-using BusinessLayer.Services.Address;
-
-using MusicoStore.Web.Models;
 using MusicoStore.Web.Helpers;
+using MusicoStore.Web.Models;
+using MusicoStore.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -41,8 +41,6 @@ var culture = new System.Globalization.CultureInfo(currencySettings.Culture);
 builder.Services.AddSingleton<ICurrencyFormatter>(sp =>
     new CurrencyFormatter(currencySettings.Symbol, culture));
 
-// Register database initializer
-builder.Services.AddScoped<IDbInitializer, DbInitializer>();
 
 // Register Infrastructure Services
 builder.Services.AddScoped<Infrastructure.IUnitOfWork>(sp =>
@@ -78,7 +76,7 @@ builder.Services.AddSession(options =>
 });
 
 // Configure DbContext
-var connectionString = builder.Configuration.GetConnectionString("SQLite") ?? "Data Source=musicostore-web.db";
+var connectionString = builder.Configuration.GetConnectionString("SQLite") ?? throw new InvalidOperationException("Missing ConnectionStrings:SQLite for MVC."); ;
 builder.Services.AddDbContext<MusicoStoreDBContext>(options =>
     options.UseSqlite(connectionString,
         b => b.MigrationsAssembly("DAL.SQLite.Migrations")));
@@ -120,10 +118,12 @@ var currencyFormatter = app.Services.GetRequiredService<ICurrencyFormatter>();
 CurrencyExtensions.Initialize(currencyFormatter);
 
 // Initialize database
-using (var scope = app.Services.CreateScope())
+if (builder.Configuration.GetValue("ApplyMigrationsOnStartup", false))
 {
-    var dbInitializer = scope.ServiceProvider.GetRequiredService<IDbInitializer>();
-    await dbInitializer.InitializeAsync();
+    using (var scope = app.Services.CreateScope())
+    {
+        await DbInitializer.InitializeAsync(scope.ServiceProvider);
+    }
 }
 
 // Configure the HTTP request pipeline.

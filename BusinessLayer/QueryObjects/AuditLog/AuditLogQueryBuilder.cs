@@ -26,10 +26,9 @@ namespace BusinessLayer.QueryObjects.AuditLog
                 query = query.Where(x => x.EntityId == filter.EntityId.Value);
             }
 
-            if (!string.IsNullOrWhiteSpace(filter.EditedBy))
+            if (filter.EditedBy.HasValue)
             {
-                var e = filter.EditedBy.Trim();
-                query = query.Where(x => x.EditedBy.Contains(e));
+                query = query.Where(x => x.EditedBy == filter.EditedBy.Value);
             }
 
             if (filter.EditedFrom.HasValue)

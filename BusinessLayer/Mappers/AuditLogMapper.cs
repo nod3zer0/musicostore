@@ -10,7 +10,7 @@ namespace BusinessLayer.Mappers
 {
     public static class AuditLogMapper
     {
-        public static AuditLogDTO ToDto(AuditLog entity)
+        public static AuditLogDTO ToDto(AuditLog entity, User? user)
         {
             if (entity == null)
             {
@@ -21,7 +21,7 @@ namespace BusinessLayer.Mappers
             {
                 Id = entity.Id,
                 EntityId = entity.EntityId,
-                EditedBy = entity.EditedBy,
+                EditedBy = user == null ? null : UserMapper.ToDto(user),
                 EditedAt = entity.EditedAt,
                 EntityJson = entity.EntityJson,
                 Action = entity.Action
@@ -30,21 +30,21 @@ namespace BusinessLayer.Mappers
 
         public static AuditLogOverviewDTO ToOverviewDto(
             int entityId,
-            string lastEditedBy,
             DateTime lastEditedAt,
             int editCount,
             string lastSnapshotJson,
-            string lastAction
+            string lastAction,
+            User? lastEditor
             )
         {
             return new AuditLogOverviewDTO
             {
                 EntityId = entityId,
-                LastEditedBy = lastEditedBy,
                 LastEditedAt = lastEditedAt,
                 ChangeCount = editCount,
                 LastEntityJson = lastSnapshotJson,
-                LastAction = lastAction
+                LastAction = lastAction,
+                LastEditedBy = lastEditor == null ? null : UserMapper.ToDto(lastEditor),
             };
         }
 

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using BusinessLayer.DTOs.User;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -9,7 +10,7 @@ namespace BusinessLayer.DTOs.AuditLog
     public class AuditLogOverviewDTO
     {
         public int EntityId { get; set; }
-        public string LastEditedBy { get; set; } = string.Empty;
+        public UserDto? LastEditedBy { get; set; }
         public string LastAction { get; set; } = string.Empty;
         public DateTime LastEditedAt { get; set; }
         public int ChangeCount { get; set; }

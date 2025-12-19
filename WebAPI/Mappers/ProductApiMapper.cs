@@ -1,5 +1,7 @@
-﻿using BusinessLayer.DTOs.Product;
+﻿using BusinessLayer.DTOs.Common;
+using BusinessLayer.DTOs.Product;
 using BusinessLayer.QueryObjects.Product;
+using MusicoStore.Models.Common;
 using MusicoStore.Models.Product;
 
 namespace MusicoStore.Mappers
@@ -21,6 +23,18 @@ namespace MusicoStore.Mappers
                 ManufacturerName = dto.Manufacturer?.Name ?? string.Empty,
                 PrimaryCategoryName = dto.PrimaryCategory?.Name ?? string.Empty,
                 IsActive = dto.IsActive
+            };
+        }
+
+        public static PaginatedResultModel<ProductModel> ToPaginatedModel(PaginatedResultDTO<ProductDTO> dto)
+        {
+            return new PaginatedResultModel<ProductModel>
+            {
+                Items = dto.Items.Select(ToModel).ToList(),
+                Page = dto.Page,
+                PageSize = dto.PageSize,
+                TotalPages = dto.TotalPages,
+                TotalCount = dto.TotalCount
             };
         }
 

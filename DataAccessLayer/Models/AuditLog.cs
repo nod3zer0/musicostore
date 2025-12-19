@@ -14,7 +14,7 @@ namespace DataAccessLayer.Models
         public int Id { get; set; }
         public required int EntityId { get; set; }
         public string Action { get; set; } = string.Empty;
-        public string EditedBy { get; set; } = string.Empty;
+        public int? EditedBy { get; set; }
         public DateTime EditedAt { get; set; }  
         public string EntityJson { get; set; } = string.Empty;
     }

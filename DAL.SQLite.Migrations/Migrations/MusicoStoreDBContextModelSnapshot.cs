@@ -15,7 +15,11 @@ namespace DAL.SQLite.Migrations.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "8.0.0");
+            modelBuilder
+                .HasAnnotation("ProductVersion", "8.0.0")
+                .HasAnnotation("Proxies:ChangeTracking", false)
+                .HasAnnotation("Proxies:CheckEquality", false)
+                .HasAnnotation("Proxies:LazyLoading", true);
 
             modelBuilder.Entity("DataAccessLayer.Models.Address", b =>
                 {
@@ -81,9 +85,8 @@ namespace DAL.SQLite.Migrations.Migrations
                     b.Property<DateTime>("EditedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("EditedBy")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<int?>("EditedBy")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("EntityId")
                         .HasColumnType("INTEGER");
