@@ -1,0 +1,61 @@
+﻿@model BusinessLayer.DTOs.Manufacturer.ManufacturerDetailDTO
+
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<partial name="_AlertMessages" />
+
+<h2>@Model.Name</h2>
+
+<div class="card mb-3">
+    <div class="card-header"><h5>Manufacturer Information</h5></div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Country</dt>
+            <dd class="col-sm-9">@Model.Country</dd>
+
+            <dt class="col-sm-3">Website</dt>
+            <dd class="col-sm-9">
+                @if (!string.IsNullOrWhiteSpace(Model.Website))
+                {
+                    <a href="@Model.Website" target="_blank" rel="noopener">@Model.Website</a>
+                }
+                else
+                {
+                    <span class="text-muted">N/A</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Description</dt>
+            <dd class="col-sm-9">@Model.Description</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h5>Products</h5></div>
+    <div class="card-body">
+        @if (Model.Products != null && Model.Products.Any())
+        {
+            <div class="list-group">
+                @foreach (var p in Model.Products)
+                {
+                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                       asp-controller="Products"
+                       asp-action="Details"
+                       asp-route-id="@p.Id">
+                        <span>@p.Name</span>
+                        <span class="text-muted">#@p.Id</span>
+                    </a>
+                }
+            </div>
+        }
+        else
+        {
+            <span class="text-muted">No products.</span>
+        }
+    </div>
+</div>
+
+<a asp-controller="Products" asp-action="Index" class="btn btn-secondary">Back to products</a>

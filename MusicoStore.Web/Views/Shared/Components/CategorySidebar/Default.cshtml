@@ -4,7 +4,7 @@
     <h5 class="sidebar-title">Categories</h5>
     <ul class="list-unstyled category-list">
         <li>
-            <a href="/TestOrder/Index" class="category-link @(ViewContext.HttpContext.Request.Query["categoryId"].Count == 0 ? "active" : "")">
+            <a href="/Products/Index" class="category-link @(ViewContext.HttpContext.Request.Query["categoryId"].Count == 0 ? "active" : "")">
                 All Products
             </a>
         </li>
@@ -32,7 +32,7 @@
                     {
                         <span class="category-spacer"></span>
                     }
-                    <a href="/TestOrder/Index?categoryId=@category.Id" class="category-link @(isActive ? "active" : "")">
+                    <a href="/Products/Index?categoryId=@category.Id" class="category-link @(isActive ? "active" : "")">
                         @category.Name
                     </a>
                 </div>
@@ -44,7 +44,7 @@
                         {
                             var isSubActive = categoryId == subcategory.Id.ToString();
                             <li>
-                                <a href="/TestOrder/Index?categoryId=@subcategory.Id" class="category-link subcategory-link @(isSubActive ? "active" : "")">
+                                <a href="/Products/Index?categoryId=@subcategory.Id" class="category-link subcategory-link @(isSubActive ? "active" : "")">
                                     @subcategory.Name
                                 </a>
                             </li>

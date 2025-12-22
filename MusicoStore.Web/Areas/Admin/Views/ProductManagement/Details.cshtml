@@ -1,0 +1,138 @@
+﻿@using System.Text.Json
+@model BusinessLayer.DTOs.Product.ProductDetailDTO
+
+@{
+    ViewData["Title"] = $"Product Details - #{Model.Id}";
+}
+
+<h2>Product Details - #@Model.Id</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header"><h5>Product Information</h5></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">ID</dt>
+                    <dd class="col-sm-9">@Model.Id</dd>
+
+                    <dt class="col-sm-3">Name</dt>
+                    <dd class="col-sm-9">@Model.Name</dd>
+
+                    <dt class="col-sm-3">Description</dt>
+                    <dd class="col-sm-9">@Model.Description</dd>
+
+                    <dt class="col-sm-3">Price</dt>
+                    <dd class="col-sm-9">@Model.Price.ToString("0.00")</dd>
+
+                    <dt class="col-sm-3">Stock</dt>
+                    <dd class="col-sm-9">@Model.Stock</dd>
+
+                    <dt class="col-sm-3">Manufacturer</dt>
+                    <dd class="col-sm-9">
+                        @if (Model.Manufacturer != null)
+                        {
+                            <span>@Model.Manufacturer.Name (#@Model.Manufacturer.Id)</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">N/A</span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-3">Primary Category</dt>
+                    <dd class="col-sm-9">
+                        @if (Model.PrimaryCategory != null)
+                        {
+                            <span>@Model.PrimaryCategory.Name (#@Model.PrimaryCategory.Id)</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">N/A</span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-3">Categories</dt>
+                    <dd class="col-sm-9">
+                        @if (Model.Categories != null && Model.Categories.Any())
+                        {
+                            foreach (var c in Model.Categories)
+                            {
+                                <span class="badge bg-light text-dark border me-1">
+                                    @c.Name
+                                    @if (!c.IsActive)
+                                    {
+                                        <span class="text-muted">(inactive)</span>
+                                    }
+                                </span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="text-muted">None</span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-3">Status</dt>
+                    <dd class="col-sm-9">
+                        @if (Model.IsActive)
+                        {
+                            <span class="badge bg-success">Active</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Inactive</span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-3">Created</dt>
+                    <dd class="col-sm-9">@Model.Created.ToString("yyyy-MM-dd HH:mm")</dd>
+
+                    @if (Model.Updated.HasValue)
+                    {
+                        <dt class="col-sm-3">Updated</dt>
+                        <dd class="col-sm-9">@Model.Updated.Value.ToString("yyyy-MM-dd HH:mm")</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header"><h5>Image</h5></div>
+            <div class="card-body">
+                @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+                {
+                    <img src="@Model.ImageUrl" class="img-fluid rounded" alt="Product image" />
+                }
+                else
+                {
+                    <div class="text-muted">No image</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mb-3">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Edit</a>
+    <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger">Delete</a>
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+</div>

@@ -1,0 +1,67 @@
+﻿@using BusinessLayer.DTOs.AuditLog
+@model AuditLogOverviewDTO
+
+@{
+    ViewData["Title"] = "Audit Overview";
+}
+
+<h2>Audit Overview (Entity @Model.EntityId)</h2>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="mb-3">
+    <a asp-action="Index" asp-route-EntityId="@Model.EntityId" class="btn btn-outline-secondary">
+        Back to logs
+    </a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Last change</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Last action</dt>
+                    <dd class="col-sm-8"><span class="badge bg-secondary">@Model.LastAction</span></dd>
+
+                    <dt class="col-sm-4">Last edited at</dt>
+                    <dd class="col-sm-8">@Model.LastEditedAt.ToString("yyyy-MM-dd HH:mm:ss")</dd>
+
+                    <dt class="col-sm-4">Last edited by</dt>
+                    <dd class="col-sm-8">
+                        @if (Model.LastEditedBy != null)
+                        {
+                            <div>
+                                <strong>@Model.LastEditedBy.Username</strong>
+                                <div class="text-muted small">@Model.LastEditedBy.Email</div>
+                                <div class="text-muted small">Id: @Model.LastEditedBy.Id</div>
+                            </div>
+                        }
+                        else
+                        {
+                            <span class="text-muted">N/A</span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-4">Change count</dt>
+                    <dd class="col-sm-8">@Model.ChangeCount</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Last entity JSON</div>
+            <div class="card-body">
+                <pre class="mb-0"><code>@Model.LastEntityJson</code></pre>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,108 @@
+﻿@using System.Text.Json
+@model BusinessLayer.DTOs.Manufacturer.ManufacturerDetailDTO
+
+@{
+    ViewData["Title"] = $"Manufacturer Details - #{Model.Id}";
+}
+
+<h2>Manufacturer Details - #@Model.Id</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card mb-3">
+    <div class="card-header"><h5>Manufacturer Information</h5></div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">ID</dt>
+            <dd class="col-sm-9">@Model.Id</dd>
+
+            <dt class="col-sm-3">Name</dt>
+            <dd class="col-sm-9">@Model.Name</dd>
+
+            <dt class="col-sm-3">Description</dt>
+            <dd class="col-sm-9">@Model.Description</dd>
+
+            <dt class="col-sm-3">Country</dt>
+            <dd class="col-sm-9">@Model.Country</dd>
+
+            <dt class="col-sm-3">Website</dt>
+            <dd class="col-sm-9">
+                @if (!string.IsNullOrWhiteSpace(Model.Website))
+                {
+                    <a href="@Model.Website" target="_blank" rel="noopener">@Model.Website</a>
+                }
+                else
+                {
+                    <span class="text-muted">N/A</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9">
+                @if (Model.IsActive)
+                {
+                    <span class="badge bg-success">Active</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">Inactive</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Created</dt>
+            <dd class="col-sm-9">@Model.Created.ToString("yyyy-MM-dd HH:mm")</dd>
+
+            @if (Model.Updated.HasValue)
+            {
+                <dt class="col-sm-3">Updated</dt>
+                <dd class="col-sm-9">@Model.Updated.Value.ToString("yyyy-MM-dd HH:mm")</dd>
+            }
+        </dl>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h5>Products</h5></div>
+    <div class="card-body">
+        @if (Model.Products != null && Model.Products.Any())
+        {
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var p in Model.Products)
+                {
+                    <span class="badge bg-light text-dark border">@p.Name (#@p.Id)</span>
+                }
+            </div>
+        }
+        else
+        {
+            <span class="text-muted">No products.</span>
+        }
+    </div>
+</div>
+
+<div class="mb-3">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Edit</a>
+    <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger">Delete</a>
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+</div>
+
+<hr />
+<h5>DTO debug</h5>
+<pre class="bg-light border rounded p-2" style="white-space: pre-wrap;">
+@Html.Raw(System.Net.WebUtility.HtmlEncode(
+    JsonSerializer.Serialize(Model, new JsonSerializerOptions { WriteIndented = true })
+))
+</pre>

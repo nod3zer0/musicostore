@@ -86,7 +86,7 @@
             data.products.forEach(product => {
                 // TODO: Update with URL to product detail page route once implemented
                 html += `
-                    <a href="/TestOrder/Details/${product.id}" class="dropdown-item">
+                    <a href="/Products/Details/${product.id}" class="dropdown-item">
                         <div class="d-flex align-items-center">
                             <img src="${escapeHtml(product.imageUrl)}"
                                  alt="${escapeHtml(product.name)}"
@@ -109,7 +109,7 @@
             html += '<h6 class="dropdown-header">Categories</h6>';
             data.categories.forEach(category => {
                 html += `
-                    <a href="/TestOrder/Index?categoryId=${category.id}" class="dropdown-item">
+                    <a href="/Products/Index?categoryId=${category.id}" class="dropdown-item">
                         <div class="fw-bold">${highlightMatch(escapeHtml(category.name), query)}</div>
                         <small class="text-muted">${category.productCount} product${category.productCount !== 1 ? 's' : ''}</small>
                     </a>
@@ -123,7 +123,7 @@
             html += '<h6 class="dropdown-header">Manufacturers</h6>';
             data.manufacturers.forEach(manufacturer => {
                 html += `
-                    <a href="/TestOrder/Index?manufacturerId=${manufacturer.id}" class="dropdown-item">
+                    <a href="/Products/Index?manufacturerId=${manufacturer.id}" class="dropdown-item">
                         <div class="fw-bold">${highlightMatch(escapeHtml(manufacturer.name), query)}</div>
                         <small class="text-muted">${escapeHtml(manufacturer.country)} - ${manufacturer.productCount} product${manufacturer.productCount !== 1 ? 's' : ''}</small>
                     </a>

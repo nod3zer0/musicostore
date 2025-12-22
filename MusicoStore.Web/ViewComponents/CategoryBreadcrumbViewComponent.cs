@@ -49,7 +49,7 @@ namespace MusicoStore.Web.ViewComponents
                         breadcrumbs.Add(new BreadcrumbItem
                         {
                             Name = cat.Name,
-                            Url = $"/TestOrder/Index?categoryId={cat.Id}",
+                            Url = $"/Products/Index?categoryId={cat.Id}",
                             IsActive = isLast
                         });
                     }
@@ -57,13 +57,13 @@ namespace MusicoStore.Web.ViewComponents
                 else
                 {
                     // Category not found, just show "All Products"
-                    breadcrumbs.Add(new BreadcrumbItem { Name = "All Products", Url = "/TestOrder/Index", IsActive = true });
+                    breadcrumbs.Add(new BreadcrumbItem { Name = "All Products", Url = "/Products/Index", IsActive = true });
                 }
             }
             else
             {
                 // No category selected, show "All Products"
-                breadcrumbs.Add(new BreadcrumbItem { Name = "All Products", Url = "/TestOrder/Index", IsActive = true });
+                breadcrumbs.Add(new BreadcrumbItem { Name = "All Products", Url = "/Products/Index", IsActive = true });
             }
 
             return View(breadcrumbs);

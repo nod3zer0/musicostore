@@ -46,7 +46,7 @@ builder.Services.AddSingleton<ICurrencyFormatter>(sp =>
 builder.Services.AddScoped<Infrastructure.IUnitOfWork>(sp =>
 {
     var env = sp.GetRequiredService<IWebHostEnvironment>();
-    var imageParentPath = Path.Combine(env.WebRootPath, "images");
+    var imageParentPath = Path.Combine(env.WebRootPath, "files");
     return new Infrastructure.UnitOfWork(imageParentPath);
 });
 
@@ -61,6 +61,7 @@ builder.Services.AddScoped<BusinessLayer.Services.Search.ISearchService, Busines
 builder.Services.AddScoped<BusinessLayer.Services.GiftCard.IGiftCardService, BusinessLayer.Services.GiftCard.GiftCardService>();
 builder.Services.AddScoped<BusinessLayer.Services.CouponCode.ICouponCodeService, BusinessLayer.Services.CouponCode.CouponCodeService>();
 builder.Services.AddScoped<BusinessLayer.Services.Category.ICategoryService, BusinessLayer.Services.Category.CategoryService>();
+builder.Services.AddScoped<BusinessLayer.Services.Manufacturer.IManufacturerService, BusinessLayer.Services.Manufacturer.ManufacturerService>();
 
 // Register Web Services
 builder.Services.AddScoped<ICartService, CartService>();

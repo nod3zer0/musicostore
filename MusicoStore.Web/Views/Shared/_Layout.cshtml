@@ -43,9 +43,12 @@
                                 <ul class="dropdown-menu" aria-labelledby="adminDropdown">
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="UserManagement" asp-action="Index">User Management</a></li>
                                     <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="ProductManagement" asp-action="Index">Product Management</a></li>
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="OrderManagement" asp-action="Index">Order Management</a></li>
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="AddressManagement" asp-action="Index">Address Management</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="ManufacturerManagement" asp-action="Index">Manufacturer Management</a></li>
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="GiftCard" asp-action="Index">Gift Card Management</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="AuditLog" asp-action="Index">Audit Logs</a></li>
                                 </ul>
                             </li>
                         }
@@ -58,7 +61,7 @@
                                     Hello, @User.Identity.Name!
                                 </a>
                                 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
-                                    <li><a class="dropdown-item" asp-area="" asp-controller="TestOrder" asp-action="Index">🛒 Browse Products</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Products" asp-action="Index">🛒 Browse Products</a></li>
                                     <li>
                                         <a class="dropdown-item" asp-area="" asp-controller="Cart" asp-action="Index">
                                             🛍️ Shopping Cart <partial name="_CartBadge" />
