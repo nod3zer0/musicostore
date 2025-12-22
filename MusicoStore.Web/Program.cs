@@ -114,6 +114,9 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 var app = builder.Build();
 
+var filesPath = Path.Combine(app.Environment.WebRootPath, "files");
+Directory.CreateDirectory(filesPath);
+
 // Initialize Currency Extensions
 var currencyFormatter = app.Services.GetRequiredService<ICurrencyFormatter>();
 CurrencyExtensions.Initialize(currencyFormatter);
