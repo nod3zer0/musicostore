@@ -283,7 +283,7 @@ public class ProductServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetDetailAsync_WithInactiveProduct_ReturnsNull()
+    public async Task GetDetailAsync_WithInactiveProduct_ReturnsProduct()
     {
         // Arrange
         var inactiveProductId = 4;
@@ -293,7 +293,8 @@ public class ProductServiceTests : IDisposable
         var result = await _productService.GetDetailAsync(inactiveProductId, ct);
 
         // Assert
-        Assert.Null(result);
+        Assert.NotNull(result);
+        Assert.Equal(inactiveProductId, result.Id);
     }
 
     [Fact]
