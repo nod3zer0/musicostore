@@ -47,12 +47,12 @@ namespace BusinessLayer.Services.Manufacturer
 
         public async Task<ManufacturerDetailDTO?> GetDetailAsync(int id, CancellationToken ct)
         {
-            return await _db.Manufacturers
+            var m = await _db.Manufacturers
                 .AsNoTracking()
                 .Include(m => m.Products)
-                .Where(m => m.Id == id && m.IsActive)
-                .Select(m => ManufacturerMapper.ToDetailDto(m))
-                .FirstOrDefaultAsync(ct);
+                .FirstOrDefaultAsync(m => m.Id == id, ct);
+
+            return m == null ? null : ManufacturerMapper.ToDetailDto(m);
         }
 
         public async Task<int> CreateAsync(ManufacturerCreateDTO dto, CancellationToken ct)
@@ -74,10 +74,9 @@ namespace BusinessLayer.Services.Manufacturer
         public async Task<bool> UpdateAsync(int id, ManufacturerUpdateDTO dto, bool allowInactive, CancellationToken ct)
         {
             var entity = await _db.Manufacturers
-                .Where(m => m.Id == id && (allowInactive || m.IsActive))
-                .FirstOrDefaultAsync(ct);
-            
-            if (entity is null)
+                .FirstOrDefaultAsync(m => m.Id == id, ct);
+
+            if (entity is null || (!allowInactive && !entity.IsActive))
             {
                 return false;
             }

@@ -1,0 +1,167 @@
+﻿@using BusinessLayer.DTOs.Common
+@using BusinessLayer.DTOs.Product
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model PaginatedResultDTO<ProductDTO>
+
+@{
+    ViewData["Title"] = "Browse Products";
+
+    var filter = ViewBag.Filter as BusinessLayer.QueryObjects.Product.ProductFilterDTO ?? new BusinessLayer.QueryObjects.Product.ProductFilterDTO();
+    var manufacturers = ViewBag.Manufacturers as List<SelectListItem> ?? new();
+    var categories = ViewBag.Categories as List<SelectListItem> ?? new();
+}
+
+<partial name="_AlertMessages" />
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    @await Component.InvokeAsync(
+        "CategoryBreadcrumb",
+        new { categoryId = (ViewBag.Filter as BusinessLayer.QueryObjects.Product.ProductFilterDTO)?.CategoryIds?.FirstOrDefault() }
+    )
+
+    <h2>Browse Products</h2>
+    <a asp-controller="Cart" asp-action="Index" class="btn btn-primary">
+        <i class="bi bi-cart"></i> View Cart
+    </a>
+</div>
+
+<form method="get" class="card mb-3">
+    <div class="card-header"><h5 class="mb-0">Filter</h5></div>
+    <div class="card-body">
+        <div class="row g-3">
+
+            <div class="col-md-4">
+                <label class="form-label">Manufacturer</label>
+                <select class="form-select" name="ManufacturerId">
+                    <option value="">-- Any --</option>
+                    @foreach (var m in manufacturers)
+                    {
+                        <option value="@m.Value" selected="@(m.Selected ? "selected" : null)">@m.Text</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-8">
+                <label class="form-label">Categories</label>
+                <div class="border rounded p-2" style="max-height: 140px; overflow:auto;">
+                    @foreach (var c in categories)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   name="CategoryIds"
+                                   value="@c.Value"
+                                   id="cat_@c.Value"
+                                   @(c.Selected ? "checked" : "") />
+                            <label class="form-check-label" for="cat_@c.Value">@c.Text</label>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="col-12 d-flex gap-2">
+                <button class="btn btn-outline-primary" type="submit">Apply</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Reset</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (Model.Items != null && Model.Items.Any())
+{
+    <div class="row">
+        @foreach (var product in Model.Items)
+        {
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100">
+                    <a asp-action="Details" asp-route-id="@product.Id" class="text-decoration-none">
+                        <partial name="_ProductImage" view-data='@(new ViewDataDictionary(ViewData) { { "imageUrl", product.ImageUrl }, { "productName", product.Name }, { "height", 200 } })' />
+                    </a>
+
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">
+                            <a asp-action="Details" asp-route-id="@product.Id" class="text-decoration-none">
+                                @product.Name
+                            </a>
+                        </h5>
+
+                        <p class="card-text">
+                            <strong class="text-primary fs-4">@product.Price.FormatCurrency()</strong><br>
+                            <small class="text-muted">Stock: @product.Stock</small>
+                        </p>
+
+                        <div class="mt-auto">
+                            <form asp-controller="Cart" asp-action="AddToCart" method="post" class="d-flex gap-2">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@product.Id" />
+                                <input type="number"
+                                       name="quantity"
+                                       value="1"
+                                       min="1"
+                                       max="@product.Stock"
+                                       class="form-control form-control-sm"
+                                       style="width: 80px;">
+                                <button type="submit" class="btn btn-primary btn-sm flex-grow-1" @(product.Stock <= 0 ? "disabled" : "")>
+                                    <i class="bi bi-cart-plus"></i> Add to Cart
+                                </button>
+                            </form>
+
+                            <a asp-action="Details" asp-route-id="@product.Id" class="btn btn-link px-0 mt-2">
+                                View details →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="mt-3">
+            <ul class="pagination">
+                @{
+                    var prevDisabled = Model.Page <= 1 ? "disabled" : "";
+                    var nextDisabled = Model.Page >= Model.TotalPages ? "disabled" : "";
+                }
+
+                <li class="page-item @prevDisabled">
+                    <a class="page-link"
+                       asp-action="Index"
+                       asp-route-page="@(Model.Page - 1)"
+                       asp-route-pageSize="@Model.PageSize">
+                        Prev
+                    </a>
+                </li>
+
+                @for (int i = 1; i <= Model.TotalPages; i++)
+                {
+                    <li class="page-item @(i == Model.Page ? "active" : "")">
+                        <a class="page-link"
+                           asp-action="Index"
+                           asp-route-page="@i"
+                           asp-route-pageSize="@Model.PageSize">
+                            @i
+                        </a>
+                    </li>
+                }
+
+                <li class="page-item @nextDisabled">
+                    <a class="page-link"
+                       asp-action="Index"
+                       asp-route-page="@(Model.Page + 1)"
+                       asp-route-pageSize="@Model.PageSize">
+                        Next
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    }
+}
+else
+{
+    <div class="alert alert-info">
+        <h5>No products available</h5>
+        <p>Try changing filters.</p>
+    </div>
+}

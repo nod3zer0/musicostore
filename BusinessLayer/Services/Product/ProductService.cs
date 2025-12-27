@@ -109,13 +109,15 @@ namespace BusinessLayer.Services.Products
 
         public async Task<ProductDetailDTO?> GetDetailAsync(int id, CancellationToken ct)
         {
-            return await _db.Products
+            var p = await _db.Products
                 .AsNoTracking()
-                .Include(p => p.Manufacturer)
-                .Include(p => p.PrimaryCategory)
-                .Where(p => p.Id == id && p.IsActive)
-                .Select(p => ProductMapper.ToDetailDto(p))
-                .FirstOrDefaultAsync(ct);
+                .Include(x => x.Manufacturer)
+                .Include(x => x.PrimaryCategory)
+                .Include(x => x.ProductCategories!)
+                    .ThenInclude(pc => pc.Category)
+                .FirstOrDefaultAsync(x => x.Id == id, ct);
+
+            return p == null ? null : ProductMapper.ToDetailDto(p);
         }
 
         public async Task<int> CreateAsync(ProductCreateDTO dto, CancellationToken ct, int? UserId = null)

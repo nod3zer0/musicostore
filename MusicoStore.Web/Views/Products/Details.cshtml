@@ -1,0 +1,101 @@
+﻿@model BusinessLayer.DTOs.Product.ProductDetailDTO
+
+@{
+    ViewData["Title"] = $"{Model.Name}";
+}
+
+<partial name="_AlertMessages" />
+
+<h2>@Model.Name</h2>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header"><h5>Product Information</h5></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Price</dt>
+                    <dd class="col-sm-9">@Model.Price.FormatCurrency()</dd>
+
+                    <dt class="col-sm-3">Stock</dt>
+                    <dd class="col-sm-9">@Model.Stock</dd>
+
+                    <dt class="col-sm-3">Manufacturer</dt>
+                    <dd class="col-sm-9">
+                        @if (Model.Manufacturer != null)
+                        {
+                            <a asp-controller="Manufacturers"
+                               asp-action="Details"
+                               asp-route-id="@Model.Manufacturer.Id"
+                               class="text-decoration-none">
+                                @Model.Manufacturer.Name
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="text-muted">N/A</span>
+                        }
+                    </dd>
+
+
+                    <dt class="col-sm-3">Primary Category</dt>
+                    <dd class="col-sm-9">
+                        @if (Model.PrimaryCategory != null)
+                        {
+                            <span>@Model.PrimaryCategory.Name</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">N/A</span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-3">Categories</dt>
+                    <dd class="col-sm-9">
+                        @if (Model.Categories != null && Model.Categories.Any())
+                        {
+                            foreach (var c in Model.Categories)
+                            {
+                                <span class="badge bg-light text-dark border me-1">@c.Name</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="text-muted">None</span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-3">Description</dt>
+                    <dd class="col-sm-9">@Model.Description</dd>
+                </dl>
+
+                <hr />
+
+                <form asp-controller="Cart" asp-action="AddToCart" method="post" class="d-flex gap-2 align-items-end">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="productId" value="@Model.Id" />
+
+                    <div>
+                        <label class="form-label">Quantity</label>
+                        <input type="number" name="quantity" value="1" min="1" max="@Model.Stock" class="form-control" style="width: 120px;" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" @(Model.Stock <= 0 ? "disabled" : "")>
+                        <i class="bi bi-cart-plus"></i> Add to Cart
+                    </button>
+
+                    <a asp-action="Index" class="btn btn-secondary">Back</a>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header"><h5>Image</h5></div>
+            <div class="card-body">
+                <partial name="_ProductImage" view-data='@(new ViewDataDictionary(ViewData) { { "imageUrl", Model.ImageUrl }, { "productName", Model.Name }, { "height", 320 } })' />
+            </div>
+        </div>
+    </div>
+</div>

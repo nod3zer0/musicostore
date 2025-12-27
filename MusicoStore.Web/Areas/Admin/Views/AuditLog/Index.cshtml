@@ -1,0 +1,160 @@
+﻿@using BusinessLayer.DTOs.AuditLog
+@using BusinessLayer.QueryObjects.AuditLog
+@model IEnumerable<AuditLogDTO>
+
+@{
+    ViewData["Title"] = "Audit Log";
+    var filter = ViewBag.Filter as AuditLogFilterDTO ?? new AuditLogFilterDTO();
+
+    string ToDateTimeLocal(DateTime? dt)
+    {
+        if (dt == null) return "";
+        return dt.Value.ToString("yyyy-MM-ddTHH:mm");
+    }
+}
+
+<h2>Audit Log</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card mb-3">
+    <div class="card-header">Filter (default: last 7 days)</div>
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-3">
+            <div class="col-md-2">
+                <label class="form-label" for="EntityId">Entity Id</label>
+                <input class="form-control" id="EntityId" name="EntityId" value="@(filter.EntityId?.ToString() ?? "")" placeholder="e.g. 123" />
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label" for="EditedBy">EditedBy (UserId)</label>
+                <input class="form-control" id="EditedBy" name="EditedBy" value="@(filter.EditedBy?.ToString() ?? "")" placeholder="e.g. 5" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="EditedFrom">Date From</label>
+                <input class="form-control" id="EditedFrom" name="EditedFrom" type="datetime-local" value="@ToDateTimeLocal(filter.EditedFrom)" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="EditedTo">Date To</label>
+                <input class="form-control" id="EditedTo" name="EditedTo" type="datetime-local" value="@ToDateTimeLocal(filter.EditedTo)" />
+            </div>
+
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Apply</button>
+
+                <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+
+                @if (filter.EntityId != null)
+                {
+                    <a asp-action="Overview" asp-route-entityId="@filter.EntityId" class="btn btn-outline-info">
+                        Overview for Entity @filter.EntityId
+                    </a>
+                }
+            </div>
+        </form>
+
+        <div class="form-text mt-2">
+            Tip: Klikni na EntityId v tabulce a hned to předfiltruje logy pro danou entitu.
+        </div>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>EntityId</th>
+                <th>Action</th>
+                <th>Edited By</th>
+                <th>Edited At</th>
+                <th style="width: 1%;">JSON</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model != null && Model.Any())
+            {
+                foreach (var log in Model)
+                {
+                    <tr>
+                        <td>@log.Id</td>
+
+                        <td>
+                            <a asp-action="Index"
+                               asp-route-EntityId="@log.EntityId"
+                               class="text-decoration-none">
+                                @log.EntityId
+                            </a>
+                        </td>
+
+                        <td>
+                            <span class="badge bg-secondary">@log.Action</span>
+                        </td>
+
+                        <td>
+                            @if (log.EditedBy != null)
+                            {
+                                <div>
+                                    <strong>@log.EditedBy.Username</strong>
+                                    <div class="text-muted small">@log.EditedBy.Email</div>
+                                    <div class="text-muted small">Id: @log.EditedBy.Id</div>
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="text-muted">N/A</span>
+                            }
+                        </td>
+
+                        <td>@log.EditedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+
+                        <td class="text-end">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-dark"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#jsonModal-@log.Id">
+                                View
+                            </button>
+
+                            <div class="modal fade" id="jsonModal-@log.Id" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Audit JSON (Log #@log.Id)</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <pre class="mb-0"><code>@log.EntityJson</code></pre>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="6" class="text-center text-muted">No audit logs found</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
