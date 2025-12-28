@@ -4,6 +4,7 @@ using BusinessLayer.DTOs.Category;
 using BusinessLayer.Services.Category;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MusicoStore.Web.Constants;
 
 namespace MusicoStore.Web.Areas.Admin.Controllers
 {
@@ -11,8 +12,6 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
     [Authorize(Roles = "Admin")]
     public class CategoryManagementController : Controller
     {
-        private const int DefaultPageSize = 20;
-
         private readonly ICategoryService _categoryService;
         private readonly ILogger<CategoryManagementController> _logger;
 
@@ -32,8 +31,8 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             CancellationToken ct = default)
         {
             if (page < 1) page = 1;
-            var effectivePageSize = pageSize ?? DefaultPageSize;
-            if (effectivePageSize < 1) effectivePageSize = DefaultPageSize;
+            var effectivePageSize = pageSize ?? PaginationDefaults.AdminPageSize;
+            if (effectivePageSize < 1) effectivePageSize = PaginationDefaults.AdminPageSize;
 
             try
             {
@@ -65,7 +64,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading categories");
-                TempData["ErrorMessage"] = "Failed to load categories.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to load categories.";
 
                 ViewBag.OnlyActive = onlyActive;
 
@@ -85,19 +84,19 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
         {
             try
             {
-                var detail = await _categoryService.GetDetailAsync(id, ct);
-                if (detail == null)
+                var category = await _categoryService.GetDetailAsync(id, ct);
+                if (category == null)
                 {
-                    TempData["ErrorMessage"] = "Category not found.";
+                    TempData[TempDataKeys.ErrorMessage] = "Category not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
-                return View(detail);
+                return View(category);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading category details {CategoryId}", id);
-                TempData["ErrorMessage"] = "Failed to load category details.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to load category details.";
                 return RedirectToAction(nameof(Index));
             }
         }
@@ -113,7 +112,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading create category form");
-                TempData["ErrorMessage"] = "Failed to load create form.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to load create form.";
                 return RedirectToAction(nameof(Index));
             }
         }
@@ -133,13 +132,13 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             {
                 var id = await _categoryService.CreateAsync(dto, ct);
 
-                TempData["SuccessMessage"] = "Category created successfully.";
+                TempData[TempDataKeys.SuccessMessage] = "Category created successfully.";
                 return RedirectToAction(nameof(Details), new { id });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating category");
-                TempData["ErrorMessage"] = "Failed to create category.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to create category.";
                 ViewBag.AvailableParentCategories = await GetAvailableParentCategories(null, ct);
                 return View(dto);
             }
@@ -153,7 +152,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                 var detail = await _categoryService.GetDetailAsync(id, ct);
                 if (detail == null)
                 {
-                    TempData["ErrorMessage"] = "Category not found.";
+                    TempData[TempDataKeys.ErrorMessage] = "Category not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
@@ -173,7 +172,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading category for edit {CategoryId}", id);
-                TempData["ErrorMessage"] = "Failed to load category.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to load category.";
                 return RedirectToAction(nameof(Index));
             }
         }
@@ -199,17 +198,17 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                 var ok = await _categoryService.UpdateAsync(id, dto, allowInactive, ct);
                 if (!ok)
                 {
-                    TempData["ErrorMessage"] = "Category not found or update failed.";
+                    TempData[TempDataKeys.ErrorMessage] = "Category not found or update failed.";
                     return RedirectToAction(nameof(Index));
                 }
 
-                TempData["SuccessMessage"] = "Category updated successfully.";
+                TempData[TempDataKeys.SuccessMessage] = "Category updated successfully.";
                 return RedirectToAction(nameof(Details), new { id });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating category {CategoryId}", id);
-                TempData["ErrorMessage"] = "Failed to update category.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to update category.";
                 return RedirectToAction(nameof(Edit), new { id });
             }
         }
@@ -222,7 +221,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                 var detail = await _categoryService.GetDetailAsync(id, ct);
                 if (detail == null)
                 {
-                    TempData["ErrorMessage"] = "Category not found.";
+                    TempData[TempDataKeys.ErrorMessage] = "Category not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
@@ -231,7 +230,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading category for delete {CategoryId}", id);
-                TempData["ErrorMessage"] = "Failed to load category.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to load category.";
                 return RedirectToAction(nameof(Index));
             }
         }
@@ -246,11 +245,11 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                 var ok = await _categoryService.SoftDeleteAsync(id, ct);
                 if (ok)
                 {
-                    TempData["SuccessMessage"] = "Category deleted successfully.";
+                    TempData[TempDataKeys.SuccessMessage] = "Category deleted successfully.";
                 }
                 else
                 {
-                    TempData["ErrorMessage"] = "Category not found or already deleted.";
+                    TempData[TempDataKeys.ErrorMessage] = "Category not found or already deleted.";
                 }
 
                 return RedirectToAction(nameof(Index));
@@ -258,7 +257,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting category {CategoryId}", id);
-                TempData["ErrorMessage"] = "Failed to delete category.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to delete category.";
                 return RedirectToAction(nameof(Delete), new { id });
             }
         }

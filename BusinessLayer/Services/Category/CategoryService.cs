@@ -26,7 +26,7 @@ namespace BusinessLayer.Services.Category
                 CategoryCacheKeys.AllCategories,
                 async entry =>
                 {
-                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
 
                     var items = await _db.Categories
                         .AsNoTracking()
@@ -55,7 +55,7 @@ namespace BusinessLayer.Services.Category
                 cacheKey,
                 async entry =>
                 {
-                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
 
                     var items = await _db.Categories
                         .AsNoTracking()
@@ -77,7 +77,7 @@ namespace BusinessLayer.Services.Category
                 cacheKey,
                 async entry =>
                 {
-                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
 
                     var result = await _db.Categories
                         .AsNoTracking()
@@ -105,7 +105,7 @@ namespace BusinessLayer.Services.Category
                 cacheKey,
                 async entry =>
                 {
-                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
 
                     var result = await _db.Categories
                         .AsNoTracking()
