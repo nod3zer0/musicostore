@@ -1,0 +1,112 @@
+@using BusinessLayer.DTOs.Common
+@model PaginatedResultDTO<BusinessLayer.DTOs.Category.CategoryDTO>
+
+@{
+    ViewData["Title"] = "Categories";
+    bool onlyActive = ViewBag.OnlyActive ?? false;
+}
+
+<h2>Categories</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex gap-2 align-items-center mb-3">
+    <a asp-action="Create" class="btn btn-primary">Create Category</a>
+
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="onlyActive" name="onlyActive" value="true" @(onlyActive ? "checked" : "") />
+            <label class="form-check-label" for="onlyActive">Only active</label>
+        </div>
+
+        <input type="hidden" name="page" value="1" />
+        <button type="submit" class="btn btn-outline-secondary btn-sm">Apply</button>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-striped mb-0">
+            <thead>
+                <tr>
+                    <th style="width:90px;">ID</th>
+                    <th>Name</th>
+                    <th>Status</th>
+                    <th style="width:260px;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items == null || !Model.Items.Any())
+                {
+                    <tr>
+                        <td colspan="4" class="text-muted p-3">No categories found.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var c in Model.Items)
+                    {
+                        <tr>
+                            <td>@c.Id</td>
+                            <td>@c.Name</td>
+                            <td>
+                                @if (c.IsActive)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Inactive</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Details</a>
+                                <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                <a asp-action="Delete" asp-route-id="@c.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="mt-3">
+        <ul class="pagination">
+            @{
+                var prevDisabled = Model.Page <= 1 ? "disabled" : "";
+                var nextDisabled = Model.Page >= Model.TotalPages ? "disabled" : "";
+            }
+            <li class="page-item @prevDisabled">
+                <a class="page-link" asp-action="Index" asp-route-onlyActive="@onlyActive" asp-route-page="@(Model.Page - 1)" asp-route-pageSize="@Model.PageSize">Prev</a>
+            </li>
+
+            @for (int i = 1; i <= Model.TotalPages; i++)
+            {
+                <li class="page-item @(i == Model.Page ? "active" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-onlyActive="@onlyActive" asp-route-page="@i" asp-route-pageSize="@Model.PageSize">@i</a>
+                </li>
+            }
+
+            <li class="page-item @nextDisabled">
+                <a class="page-link" asp-action="Index" asp-route-onlyActive="@onlyActive" asp-route-page="@(Model.Page + 1)" asp-route-pageSize="@Model.PageSize">Next</a>
+            </li>
+        </ul>
+    </nav>
+}

@@ -81,9 +81,38 @@ namespace BusinessLayer.Services.Category
 
                     var result = await _db.Categories
                         .AsNoTracking()
+                        .Include(c => c.ParentCategory)
                         .Include(c => c.SubCategories)
                         .Include(c => c.ProductCategories)
                         .Where(c => c.Id == id && c.IsActive)
+                        .Select(c => CategoryMapper.ToDetailDto(c))
+                        .FirstOrDefaultAsync(ct);
+
+                    if (result == null)
+                    {
+                        entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(10);
+                    }
+
+                    return result;
+                });
+        }
+
+        public async Task<CategoryDetailDTO?> GetDetailAsync(int id, CancellationToken ct)
+        {
+            var cacheKey = $"Category_Detail_{id}_IncludeInactive";
+
+            return await _cache.GetOrCreateAsync(
+                cacheKey,
+                async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+
+                    var result = await _db.Categories
+                        .AsNoTracking()
+                        .Include(c => c.ParentCategory)
+                        .Include(c => c.SubCategories)
+                        .Include(c => c.ProductCategories)
+                        .Where(c => c.Id == id)
                         .Select(c => CategoryMapper.ToDetailDto(c))
                         .FirstOrDefaultAsync(ct);
 
@@ -164,16 +193,97 @@ namespace BusinessLayer.Services.Category
                 return false;
             }
 
+            // Get all descendant categories recursively
+            var allCategories = await _db.Categories.Where(c => c.IsActive).ToListAsync(ct);
+            var descendantIds = GetDescendantIds(id, allCategories);
+
+            // Collect all category IDs being deleted (parent + descendants)
+            var allDeletedCategoryIds = new HashSet<int>(descendantIds) { id };
+
+            // Soft delete the category and all its descendants
             entity.IsActive = false;
             entity.Updated = DateTime.UtcNow;
+
+            var deletedCategoriesCount = 1; // The parent category itself
+            if (descendantIds.Any())
+            {
+                var descendants = await _db.Categories
+                    .Where(c => descendantIds.Contains(c.Id) && c.IsActive)
+                    .ToListAsync(ct);
+
+                foreach (var descendant in descendants)
+                {
+                    descendant.IsActive = false;
+                    descendant.Updated = DateTime.UtcNow;
+                    deletedCategoriesCount++;
+                }
+            }
+
+            // Find all products in the deleted categories
+            var productsInDeletedCategories = await _db.Products
+                .Include(p => p.ProductCategories)
+                .ThenInclude(pc => pc.Category)
+                .Where(p => p.IsActive && p.ProductCategories.Any(pc => allDeletedCategoryIds.Contains(pc.CategoryID)))
+                .ToListAsync(ct);
+
+            var deletedProductsCount = 0;
+            foreach (var product in productsInDeletedCategories)
+            {
+                // Check if product has any other active categories (not in the deleted set)
+                var hasOtherActiveCategories = product.ProductCategories
+                    .Any(pc => pc.Category.IsActive && !allDeletedCategoryIds.Contains(pc.CategoryID));
+
+                // Only soft delete if product belongs ONLY to deleted categories
+                if (!hasOtherActiveCategories)
+                {
+                    product.IsActive = false;
+                    product.Updated = DateTime.UtcNow;
+                    deletedProductsCount++;
+                }
+            }
+
             await _db.SaveChangesAsync(ct);
 
             // Invalidate caches after successful deletion
             InvalidateAllCaches();
             _cache.Remove(CategoryCacheKeys.GetDetailKey(id));
 
-            _logger.LogInformation("Soft deleted category with ID {CategoryId}", id);
+            // Invalidate cache for all descendants
+            foreach (var descendantId in descendantIds)
+            {
+                _cache.Remove(CategoryCacheKeys.GetDetailKey(descendantId));
+            }
+
+            _logger.LogInformation(
+                "Soft deleted category {CategoryId} and {DescendantCount} descendant(s). " +
+                "Total categories deleted: {CategoriesDeleted}. " +
+                "Orphaned products deleted: {ProductsDeleted}",
+                id, descendantIds.Count, deletedCategoriesCount, deletedProductsCount);
+
             return true;
+        }
+
+        /// <summary>
+        /// Recursively gets all descendant category IDs for a given category
+        /// </summary>
+        private HashSet<int> GetDescendantIds(int categoryId, List<DataAccessLayer.Models.Category> allCategories)
+        {
+            var descendants = new HashSet<int>();
+            var directChildren = allCategories.Where(c => c.ParentCategoryID == categoryId).ToList();
+
+            foreach (var child in directChildren)
+            {
+                descendants.Add(child.Id);
+
+                // Recursively get descendants of this child
+                var childDescendants = GetDescendantIds(child.Id, allCategories);
+                foreach (var descendantId in childDescendants)
+                {
+                    descendants.Add(descendantId);
+                }
+            }
+
+            return descendants;
         }
     }
 }

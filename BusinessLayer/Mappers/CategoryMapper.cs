@@ -104,6 +104,7 @@ namespace BusinessLayer.Mappers
             category.Name = dto.Name;
             category.Description = dto.Description;
             category.ParentCategoryID = dto.ParentCategoryID;
+            category.IsActive = dto.IsActive;
             category.Updated = DateTime.UtcNow;
         }
     }
