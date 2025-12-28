@@ -1,0 +1,131 @@
+@using System.Text.Json
+@model BusinessLayer.DTOs.Category.CategoryDetailDTO
+
+@{
+    ViewData["Title"] = $"Category Details - #{Model.Id}";
+}
+
+<h2>Category Details - #@Model.Id</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card mb-3">
+    <div class="card-header"><h5>Category Information</h5></div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">ID</dt>
+            <dd class="col-sm-9">@Model.Id</dd>
+
+            <dt class="col-sm-3">Name</dt>
+            <dd class="col-sm-9">@Model.Name</dd>
+
+            <dt class="col-sm-3">Description</dt>
+            <dd class="col-sm-9">
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    @Model.Description
+                }
+                else
+                {
+                    <span class="text-muted">N/A</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Parent Category</dt>
+            <dd class="col-sm-9">
+                @if (Model.ParentCategory != null)
+                {
+                    <a asp-action="Details" asp-route-id="@Model.ParentCategory.Id">
+                        @Model.ParentCategory.Name (#@Model.ParentCategory.Id)
+                    </a>
+                }
+                else
+                {
+                    <span class="text-muted">Root Category (No Parent)</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Is Root Category</dt>
+            <dd class="col-sm-9">@(Model.IsRootCategory ? "Yes" : "No")</dd>
+
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9">
+                @if (Model.IsActive)
+                {
+                    <span class="badge bg-success">Active</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">Inactive</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Created</dt>
+            <dd class="col-sm-9">@Model.Created.ToString("yyyy-MM-dd HH:mm")</dd>
+
+            @if (Model.Updated.HasValue)
+            {
+                <dt class="col-sm-3">Updated</dt>
+                <dd class="col-sm-9">@Model.Updated.Value.ToString("yyyy-MM-dd HH:mm")</dd>
+            }
+        </dl>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">
+        <h5>Subcategories (@Model.SubCategoryCount)</h5>
+    </div>
+    <div class="card-body">
+        @if (Model.SubCategories != null && Model.SubCategories.Any())
+        {
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var sub in Model.SubCategories)
+                {
+                    <a asp-action="Details" asp-route-id="@sub.Id"
+                       class="badge bg-light text-dark border text-decoration-none">
+                        @sub.Name (#@sub.Id)
+                    </a>
+                }
+            </div>
+        }
+        else
+        {
+            <span class="text-muted">No subcategories.</span>
+        }
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h5>Products</h5></div>
+    <div class="card-body">
+        <p class="mb-0">This category has <strong>@Model.ProductCount</strong> product(s).</p>
+    </div>
+</div>
+
+<div class="mb-3">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Edit</a>
+    <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger">Delete</a>
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+</div>
+
+<hr />
+<h5>DTO debug</h5>
+<pre class="bg-light border rounded p-2" style="white-space: pre-wrap;">
+@Html.Raw(System.Net.WebUtility.HtmlEncode(
+    JsonSerializer.Serialize(Model, new JsonSerializerOptions { WriteIndented = true })
+))
+</pre>

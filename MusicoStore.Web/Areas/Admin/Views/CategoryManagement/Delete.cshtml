@@ -1,0 +1,104 @@
+@model BusinessLayer.DTOs.Category.CategoryDetailDTO
+
+@{
+    ViewData["Title"] = "Delete Category";
+}
+
+<h2>Delete Category - #@Model.Id</h2>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="alert alert-warning">
+    <strong>Warning:</strong> Are you sure you want to delete (deactivate) this category?
+
+    @if (Model.SubCategoryCount > 0)
+    {
+        <br/><br/>
+        <strong>Subcategories Impact:</strong>
+        <ul class="mb-0">
+            <li>This category has @Model.SubCategoryCount direct subcategory/subcategories</li>
+            <li>All subcategories and their descendants will be deleted (cascading delete)</li>
+        </ul>
+    }
+
+    @if (Model.ProductCount > 0)
+    {
+        <br/>
+        <strong>Products Impact:</strong>
+        <ul class="mb-0">
+            <li>This category has @Model.ProductCount products</li>
+            <li>Products that belong <strong>only</strong> to this category (and its subcategories) will be deleted</li>
+            <li>Products that also belong to other active categories will remain active</li>
+        </ul>
+    }
+
+    @if (Model.SubCategoryCount == 0 && Model.ProductCount == 0)
+    {
+        <br/><br/>
+        <text>This is a leaf category with no subcategories or products - safe to delete.</text>
+    }
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h5>Category Summary</h5></div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Name</dt>
+            <dd class="col-sm-9">@Model.Name</dd>
+
+            <dt class="col-sm-3">Description</dt>
+            <dd class="col-sm-9">
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    @Model.Description
+                }
+                else
+                {
+                    <span class="text-muted">N/A</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Parent Category</dt>
+            <dd class="col-sm-9">
+                @if (Model.ParentCategory != null)
+                {
+                    <text>@Model.ParentCategory.Name (#@Model.ParentCategory.Id)</text>
+                }
+                else
+                {
+                    <span class="text-muted">Root Category</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Subcategories</dt>
+            <dd class="col-sm-9">@Model.SubCategoryCount</dd>
+
+            <dt class="col-sm-3">Products</dt>
+            <dd class="col-sm-9">@Model.ProductCount</dd>
+
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9">
+                @if (Model.IsActive)
+                {
+                    <span class="badge bg-success">Active</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">Inactive</span>
+                }
+            </dd>
+        </dl>
+    </div>
+</div>
+
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+    @Html.AntiForgeryToken()
+    <button type="submit" class="btn btn-danger">Delete</button>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Cancel</a>
+</form>

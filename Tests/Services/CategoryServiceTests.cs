@@ -207,7 +207,8 @@ namespace Tests.Services
             var dto = new CategoryUpdateDTO
             {
                 Name = "Wind Updated",
-                Description = "Updated Desc"
+                Description = "Updated Desc",
+                IsActive = true
             };
 
             var result = await _categoryService.UpdateAsync(category.Id, dto, false, CancellationToken.None);
@@ -223,7 +224,7 @@ namespace Tests.Services
         [Fact]
         public async Task UpdateAsync_InvalidId_ReturnsFalse()
         {
-            var dto = new CategoryUpdateDTO { Name = "Updated" };
+            var dto = new CategoryUpdateDTO { Name = "Updated", IsActive = true };
 
             var result = await _categoryService.UpdateAsync(999, dto, false, CancellationToken.None);
 
@@ -242,7 +243,7 @@ namespace Tests.Services
             _dbContext.Categories.Add(category);
             await _dbContext.SaveChangesAsync();
 
-            var dto = new CategoryUpdateDTO { Name = "Update" };
+            var dto = new CategoryUpdateDTO { Name = "Update", IsActive = false };
 
             var result = await _categoryService.UpdateAsync(category.Id, dto, false, CancellationToken.None);
 
@@ -261,7 +262,7 @@ namespace Tests.Services
             _dbContext.Categories.Add(category);
             await _dbContext.SaveChangesAsync();
 
-            var dto = new CategoryUpdateDTO { Name = "Updated Inactive" };
+            var dto = new CategoryUpdateDTO { Name = "Updated Inactive", IsActive = false };
 
             var result = await _categoryService.UpdateAsync(category.Id, dto, true, CancellationToken.None);
 
@@ -396,7 +397,8 @@ namespace Tests.Services
             var dto = new CategoryUpdateDTO
             {
                 Name = "Self",
-                ParentCategoryID = category.Id
+                ParentCategoryID = category.Id,
+                IsActive = true
             };
 
             // Act
@@ -429,7 +431,8 @@ namespace Tests.Services
             var updateDto = new CategoryUpdateDTO
             {
                 Name = "Lifecycle Updated",
-                Description = "Updated"
+                Description = "Updated",
+                IsActive = true
             };
 
             var updateResult = await _categoryService.UpdateAsync(id, updateDto, false, CancellationToken.None);
@@ -551,7 +554,8 @@ namespace Tests.Services
             var updateDto = new CategoryUpdateDTO
             {
                 Name = "Updated",
-                Description = "Updated Desc"
+                Description = "Updated Desc",
+                IsActive = true
             };
             await _categoryService.UpdateAsync(category.Id, updateDto, false, CancellationToken.None);
 

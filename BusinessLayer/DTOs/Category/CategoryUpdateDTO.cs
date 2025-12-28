@@ -17,5 +17,9 @@ namespace BusinessLayer.DTOs.Category
         public string? Description { get; set; }
 
         public int? ParentCategoryID { get; set; }
+
+        public bool IsActive { get; set; }
+
+        public DateTime? Updated { get; set; }
     }
 }
