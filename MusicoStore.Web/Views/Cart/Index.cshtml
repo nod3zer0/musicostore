@@ -1,7 +1,12 @@
 @model List<MusicoStore.Web.Models.CartItem>
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     ViewData["Title"] = "Shopping Cart";
     var total = Model.Sum(x => x.Subtotal);
+    
+    // Get currency settings from configuration
+    var currencySymbol = Configuration["Currency:Symbol"] ?? "Kč";
+    var currencyCulture = Configuration["Currency:Culture"] ?? "cs-CZ";
 }
 
 <h2>Shopping Cart</h2>
@@ -181,6 +186,10 @@ else
         // Cart management script - handles real-time price updates and auto-save
         const DEBOUNCE_DELAY = 500; // milliseconds
         let updateTimer;
+        
+        // Currency settings from server configuration
+        const CURRENCY_SYMBOL = '@Html.Raw(currencySymbol)';
+        const CURRENCY_CULTURE = '@currencyCulture';
 
         /**
          * Updates the subtotal for a specific product when quantity changes
@@ -227,13 +236,15 @@ else
         }
 
         /**
-         * Formats a number as currency
+         * Formats a number as currency using the server-configured culture and symbol
          */
         function formatCurrency(amount) {
-            return new Intl.NumberFormat('en-US', {
-                style: 'currency',
-                currency: 'USD'
-            }).format(amount);
+            // Use the same culture and format as the server
+            const formatted = amount.toLocaleString(CURRENCY_CULTURE, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            return `${formatted} ${CURRENCY_SYMBOL}`;
         }
 
         /**
