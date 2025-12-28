@@ -53,6 +53,7 @@ builder.Services.AddScoped<Infrastructure.IUnitOfWork>(sp =>
 // Register Business Layer Services
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
+builder.Services.AddScoped<BusinessLayer.Services.User.IUserService, BusinessLayer.Services.User.UserService>();
 builder.Services.AddScoped<BusinessLayer.Services.Products.IProductService, BusinessLayer.Services.Products.ProductService>();
 builder.Services.AddScoped<BusinessLayer.Services.Image.IImageService, BusinessLayer.Services.Image.ImageService>();
 builder.Services.AddScoped<BusinessLayer.Services.AuditLog.IAuditLogService, BusinessLayer.Services.AuditLog.AuditLogService>();

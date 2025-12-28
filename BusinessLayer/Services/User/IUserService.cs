@@ -13,6 +13,7 @@ namespace BusinessLayer.Services.User
         Task<IReadOnlyList<UserDto>> GetAllActiveAsync(CancellationToken ct);
         Task<UserDetailDto?> GetDetailAsync(int id, CancellationToken ct);
         Task<int> CreateAsync(UserCreateDto dto, CancellationToken ct);
+        Task<int> CreateAnonymousUserAsync(string email, CancellationToken ct);
         Task<bool> UpdateAsync(int id, UserUpdateDto dto, bool allowInactive, CancellationToken ct);
         Task<bool> SoftDeleteAsync(int id, CancellationToken ct);
     }

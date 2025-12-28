@@ -1,9 +1,11 @@
 @using BusinessLayer.DTOs.Address
+@model MusicoStore.Web.ViewModels.GuestCheckoutViewModel
 @{
     ViewData["Title"] = "Checkout";
     var cartItems = ViewBag.CartItems as List<MusicoStore.Web.Models.CartItem>;
     var addresses = ViewBag.Addresses as List<AddressDTO>;
     var total = ViewBag.Total as decimal?;
+    var isLoggedIn = ViewBag.IsLoggedIn as bool? ?? false;
 }
 
 <h2>Checkout</h2>
@@ -57,46 +59,100 @@
         <div class="card mb-3">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">Shipping Address</h5>
-                <a asp-controller="Address" asp-action="Create" asp-route-returnUrl="@Url.Action("Checkout", "Cart")" class="btn btn-sm btn-outline-primary">
-                    <i class="bi bi-plus-circle"></i> Add New Address
-                </a>
+                @if (isLoggedIn)
+                {
+                    <a asp-controller="Address" asp-action="Create" asp-route-returnUrl="@Url.Action("Checkout", "Cart")" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-plus-circle"></i> Add New Address
+                    </a>
+                }
             </div>
             <div class="card-body">
-                <form asp-action="PlaceOrder" method="post" id="checkoutForm">
-                    @Html.AntiForgeryToken()
+                @if (isLoggedIn)
+                {
+                    <form asp-action="PlaceOrder" method="post" id="checkoutForm">
+                        @Html.AntiForgeryToken()
 
-                    @if (addresses != null && addresses.Any())
-                    {
+                        @if (addresses != null && addresses.Any())
+                        {
+                            <div class="mb-3">
+                                <label class="form-label">Select Shipping Address <span class="text-danger">*</span></label>
+                                @foreach (var address in addresses)
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input"
+                                               type="radio"
+                                               name="addressId"
+                                               id="address-@address.Id"
+                                               value="@address.Id"
+                                               required
+                                               @(address.IsDefault ? "checked" : "")>
+                                        <label class="form-check-label" for="address-@address.Id">
+                                            <partial name="_AddressDisplay" model="address" />
+                                        </label>
+                                    </div>
+                                    <hr>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning">
+                                You don't have any saved addresses. Please create a shipping address to proceed with your order.
+                            </div>
+                            <a asp-controller="Address" asp-action="Create" asp-route-returnUrl="@Url.Action("Checkout", "Cart")" class="btn btn-primary">
+                                <i class="bi bi-plus-circle"></i> Create Address
+                            </a>
+                        }
+                    </form>
+                }
+                else
+                {
+                    <div class="alert alert-info mb-3">
+                        <i class="bi bi-info-circle"></i> Checkout as guest or <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Checkout", "Cart")">log in</a> to use saved addresses.
+                    </div>
+                    
+                    <form asp-action="PlaceGuestOrder" method="post" id="guestCheckoutForm">
+                        @Html.AntiForgeryToken()
+                        
                         <div class="mb-3">
-                            <label class="form-label">Select Shipping Address <span class="text-danger">*</span></label>
-                            @foreach (var address in addresses)
-                            {
-                                <div class="form-check">
-                                    <input class="form-check-input"
-                                           type="radio"
-                                           name="addressId"
-                                           id="address-@address.Id"
-                                           value="@address.Id"
-                                           required
-                                           @(address.IsDefault ? "checked" : "")>
-                                    <label class="form-check-label" for="address-@address.Id">
-                                        <partial name="_AddressDisplay" model="address" />
-                                    </label>
-                                </div>
-                                <hr>
-                            }
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" placeholder="your@email.com" required />
+                            <span asp-validation-for="Email" class="text-danger"></span>
                         </div>
-                    }
-                    else
-                    {
-                        <div class="alert alert-warning">
-                            You don't have any saved addresses. Please create a shipping address to proceed with your order.
+
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <label asp-for="Street" class="form-label"></label>
+                                <input asp-for="Street" class="form-control" placeholder="123 Main Street" required />
+                                <span asp-validation-for="Street" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="HouseNumber" class="form-label"></label>
+                                <input asp-for="HouseNumber" class="form-control" placeholder="Apt 4B" required />
+                                <span asp-validation-for="HouseNumber" class="text-danger"></span>
+                            </div>
                         </div>
-                        <a asp-controller="Address" asp-action="Create" asp-route-returnUrl="@Url.Action("Checkout", "Cart")" class="btn btn-primary">
-                            <i class="bi bi-plus-circle"></i> Create Address
-                        </a>
-                    }
-                </form>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="City" class="form-label"></label>
+                                <input asp-for="City" class="form-control" placeholder="New York" required />
+                                <span asp-validation-for="City" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="PostCode" class="form-label"></label>
+                                <input asp-for="PostCode" class="form-control" type="number" placeholder="12345" required />
+                                <span asp-validation-for="PostCode" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="State" class="form-label"></label>
+                            <input asp-for="State" class="form-control" placeholder="NY" required />
+                            <span asp-validation-for="State" class="text-danger"></span>
+                        </div>
+                    </form>
+                }
             </div>
         </div>
     </div>
@@ -137,7 +193,7 @@
                     <h5 class="text-primary">@finalTotal.FormatCurrency()</h5>
                 </div>
 
-                <button type="submit" form="checkoutForm" class="btn btn-success btn-lg w-100 mb-2">
+                <button type="submit" form="@(isLoggedIn ? "checkoutForm" : "guestCheckoutForm")" class="btn btn-success btn-lg w-100 mb-2">
                     <i class="bi bi-check-circle"></i> Place Order
                 </button>
                 <a asp-action="Index" class="btn btn-outline-secondary w-100">
