@@ -32,15 +32,15 @@
                     <div class="card-body">
                         <div class="row">
                             <div class="col-md-8">
-                                <h5 class="card-title">Order @order.Created.ToString("yyyyMMdd")-@order.Id.ToString("D4")</h5>
+                                <h5 class="card-title">Order @order.OrderDate.ToString("yyyyMMdd")-@order.Id.ToString("D4")</h5>
                                 <p class="card-text">
-                                    <small class="text-muted">Placed on @order.OrderDate.ToString("MMMM dd, yyyy")</small>
+                                    <small class="text-muted">Placed on @order.OrderDate.ToString("MMMM dd, yyyy HH:mm")</small>
                                 </p>
                                 <p class="mb-1">
                                     <strong>Total:</strong> @order.TotalAmount.FormatCurrency()
                                 </p>
                                 <p class="mb-1">
-                                    <strong>Payment Status:</strong>
+                                    <strong>Current Status:</strong>
                                     @switch (order.Status)
                                     {
                                         case DataAccessLayer.Enums.OrderStatus.Pending:
@@ -60,6 +60,12 @@
                                             break;
                                     }
                                 </p>
+                                @if (order.Updated.HasValue)
+                                {
+                                    <p class="mb-1">
+                                        <small class="text-muted">Last updated: @order.Updated.Value.ToString("MMMM dd, yyyy HH:mm")</small>
+                                    </p>
+                                }
                             </div>
                             <div class="col-md-4 text-end">
                                 <a asp-action="Details" asp-route-id="@order.Id" class="btn btn-primary">View Details</a>

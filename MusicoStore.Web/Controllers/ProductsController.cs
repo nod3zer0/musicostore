@@ -7,13 +7,13 @@ using BusinessLayer.Services.Products;
 using DataAccessLayer.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using MusicoStore.Web.Constants;
+using MusicoStore.Web.Helpers;
 
 namespace MusicoStore.Web.Controllers
 {
     public class ProductsController : Controller
     {
-        private const int DefaultPageSize = 24;
-
         private readonly IProductService _productService;
         private readonly ICategoryService _categoryService;
         private readonly IManufacturerService _manufacturerService;
@@ -59,14 +59,14 @@ namespace MusicoStore.Web.Controllers
                 page = 1;
             }
 
-            var effectivePageSize = pageSize ?? DefaultPageSize;
-            if (effectivePageSize < 1) effectivePageSize = DefaultPageSize;
+            var effectivePageSize = pageSize ?? PaginationDefaults.PublicPageSize;
+            if (effectivePageSize < 1) effectivePageSize = PaginationDefaults.PublicPageSize;
 
             try
             {
                 var result = await _productService.GetAllAsyncPaginated(filter, ct, page, effectivePageSize);
 
-                await FillFilterDropdownsAsync(filter, ct);
+                await FilterDropdownHelper.FillProductFilterDropdownsAsync(_manufacturerService, _categoryService, filter, ViewBag, ct);
 
                 ViewBag.Filter = filter;
                 ViewBag.Page = result.Page;
@@ -77,9 +77,9 @@ namespace MusicoStore.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading products (public)");
-                TempData["ErrorMessage"] = "Failed to load products.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to load products.";
 
-                await FillFilterDropdownsAsync(filter, ct);
+                await FilterDropdownHelper.FillProductFilterDropdownsAsync(_manufacturerService, _categoryService, filter, ViewBag, ct);
 
                 ViewBag.Filter = filter;
                 ViewBag.Page = page;
@@ -105,7 +105,7 @@ namespace MusicoStore.Web.Controllers
 
                 if (detail == null || !detail.IsActive)
                 {
-                    TempData["ErrorMessage"] = "Product not found.";
+                    TempData[TempDataKeys.ErrorMessage] = "Product not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
@@ -114,32 +114,9 @@ namespace MusicoStore.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading product details (public) {ProductId}", id);
-                TempData["ErrorMessage"] = "Failed to load product details.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to load product details.";
                 return RedirectToAction(nameof(Index));
             }
-        }
-
-        private async Task FillFilterDropdownsAsync(ProductFilterDTO filter, CancellationToken ct)
-        {
-            var manufacturers = await _manufacturerService.GetAllActiveAsync(ct);
-            ViewBag.Manufacturers = manufacturers
-                .Select(m => new SelectListItem(
-                    text: m.Name,
-                    value: m.Id.ToString(),
-                    selected: filter.ManufacturerId == m.Id))
-                .ToList();
-
-            // Categories
-            var categories = await _categoryService.GetAllAsync(ct);
-            categories = [.. categories.Where(c => c.IsActive)];
-
-            var selected = filter.CategoryIds?.ToHashSet() ?? [];
-            ViewBag.Categories = categories
-                .Select(c => new SelectListItem(
-                    text: c.Name,
-                    value: c.Id.ToString(),
-                    selected: selected.Contains(c.Id)))
-                .ToList();
         }
     }
 }

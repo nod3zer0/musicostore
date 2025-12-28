@@ -1,6 +1,7 @@
 using BusinessLayer.DTOs.CouponCode;
 using BusinessLayer.Services.CouponCode;
 using BusinessLayer.Services.Products;
+using MusicoStore.Web.Constants;
 using MusicoStore.Web.Models;
 using System.Text.Json;
 
@@ -8,8 +9,6 @@ namespace MusicoStore.Web.Services
 {
     public class CartService : ICartService
     {
-        private const string CartSessionKey = "ShoppingCart";
-        private const string CouponSessionKey = "AppliedCoupon";
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly IProductService _productService;
         private readonly ICouponCodeService _couponCodeService;
@@ -28,7 +27,7 @@ namespace MusicoStore.Web.Services
 
         public async Task<List<CartItem>> GetCartItemsAsync()
         {
-            var cartJson = Session.GetString(CartSessionKey);
+            var cartJson = Session.GetString(SessionKeys.ShoppingCart);
             if (string.IsNullOrEmpty(cartJson))
             {
                 return new List<CartItem>();
@@ -143,7 +142,7 @@ namespace MusicoStore.Web.Services
 
         public async Task ClearCartAsync()
         {
-            Session.Remove(CartSessionKey);
+            Session.Remove(SessionKeys.ShoppingCart);
             await Task.CompletedTask;
         }
 
@@ -173,7 +172,7 @@ namespace MusicoStore.Web.Services
             if (validation.IsValid)
             {
                 var couponJson = JsonSerializer.Serialize(validation);
-                Session.SetString(CouponSessionKey, couponJson);
+                Session.SetString(SessionKeys.AppliedCoupon, couponJson);
             }
 
             return validation;
@@ -181,13 +180,13 @@ namespace MusicoStore.Web.Services
 
         public async Task RemoveCouponCodeAsync()
         {
-            Session.Remove(CouponSessionKey);
+            Session.Remove(SessionKeys.AppliedCoupon);
             await Task.CompletedTask;
         }
 
         public async Task<CouponValidationResultDto?> GetAppliedCouponAsync()
         {
-            var couponJson = Session.GetString(CouponSessionKey);
+            var couponJson = Session.GetString(SessionKeys.AppliedCoupon);
             if (string.IsNullOrEmpty(couponJson))
             {
                 return null;
@@ -244,7 +243,7 @@ namespace MusicoStore.Web.Services
         private void SaveCart(List<CartItem> cart)
         {
             var cartJson = JsonSerializer.Serialize(cart);
-            Session.SetString(CartSessionKey, cartJson);
+            Session.SetString(SessionKeys.ShoppingCart, cartJson);
         }
     }
 }

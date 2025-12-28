@@ -1,7 +1,7 @@
 @model BusinessLayer.DTOs.Order.OrderDetailDTO
 
 @{
-    var orderNumber = $"{Model.Created:yyyyMMdd}-{Model.Id:D4}";
+    var orderNumber = $"{Model.OrderDate:yyyyMMdd}-{Model.Id:D4}";
     ViewData["Title"] = $"Order {orderNumber}";
 }
 
@@ -32,7 +32,7 @@
             </div>
             <div class="card-body">
                 <div class="mb-3">
-                    <strong>Payment Status:</strong>
+                    <strong>Current Status:</strong>
                     @switch (Model.Status)
                     {
                         case DataAccessLayer.Enums.OrderStatus.Pending:
@@ -61,6 +61,12 @@
                 <dl class="row mb-0">
                     <dt class="col-sm-4">Order Date:</dt>
                     <dd class="col-sm-8">@Model.OrderDate.ToString("MMMM dd, yyyy HH:mm")</dd>
+
+                    @if (Model.Updated.HasValue)
+                    {
+                        <dt class="col-sm-4">Last Updated:</dt>
+                        <dd class="col-sm-8">@Model.Updated.Value.ToString("MMMM dd, yyyy HH:mm")</dd>
+                    }
 
                     <dt class="col-sm-4">Order Total:</dt>
                     <dd class="col-sm-8"><strong class="fs-5">@Model.TotalAmount.FormatCurrency()</strong></dd>
@@ -149,7 +155,7 @@
                     <li class="mb-3">
                         <i class="bi bi-check-circle-fill text-success"></i>
                         <strong>Order Placed</strong><br>
-                        <small class="text-muted">@Model.Created.ToString("MMM dd, yyyy HH:mm")</small>
+                        <small class="text-muted">@Model.OrderDate.ToString("MMM dd, yyyy HH:mm")</small>
                     </li>
 
                     @switch (Model.Status)
@@ -164,30 +170,18 @@
 
                         case DataAccessLayer.Enums.OrderStatus.Processing:
                             <li class="mb-3">
-                                <i class="bi bi-check-circle-fill text-success"></i>
-                                <strong>Payment Confirmed</strong><br>
-                                <small class="text-muted">@(Model.Updated?.ToString("MMM dd, yyyy HH:mm") ?? "Recently")</small>
-                            </li>
-                            <li class="mb-3">
                                 <i class="bi bi-arrow-repeat text-info"></i>
                                 <strong>Processing</strong><br>
+                                <small class="text-muted">@(Model.Updated?.ToString("MMM dd, yyyy HH:mm") ?? "In progress")</small><br>
                                 <small class="text-muted">Preparing your order for shipment</small>
                             </li>
                             break;
 
                         case DataAccessLayer.Enums.OrderStatus.Shipped:
                             <li class="mb-3">
-                                <i class="bi bi-check-circle-fill text-success"></i>
-                                <strong>Payment Confirmed</strong>
-                            </li>
-                            <li class="mb-3">
-                                <i class="bi bi-check-circle-fill text-success"></i>
-                                <strong>Processing Complete</strong>
-                            </li>
-                            <li class="mb-3">
                                 <i class="bi bi-truck text-primary"></i>
                                 <strong>Shipped</strong><br>
-                                <small class="text-muted">@(Model.Updated?.ToString("MMM dd, yyyy HH:mm") ?? "Recently")</small><br>
+                                <small class="text-muted">@(Model.Updated?.ToString("MMM dd, yyyy HH:mm") ?? "In transit")</small><br>
                                 <small class="text-muted">Your order is on its way</small>
                             </li>
                             break;
@@ -195,20 +189,8 @@
                         case DataAccessLayer.Enums.OrderStatus.Delivered:
                             <li class="mb-3">
                                 <i class="bi bi-check-circle-fill text-success"></i>
-                                <strong>Payment Confirmed</strong>
-                            </li>
-                            <li class="mb-3">
-                                <i class="bi bi-check-circle-fill text-success"></i>
-                                <strong>Processing Complete</strong>
-                            </li>
-                            <li class="mb-3">
-                                <i class="bi bi-check-circle-fill text-success"></i>
-                                <strong>Shipped</strong>
-                            </li>
-                            <li class="mb-3">
-                                <i class="bi bi-check-circle-fill text-success"></i>
                                 <strong>Delivered</strong><br>
-                                <small class="text-muted">@(Model.Updated?.ToString("MMM dd, yyyy HH:mm") ?? "Recently")</small><br>
+                                <small class="text-muted">@(Model.Updated?.ToString("MMM dd, yyyy HH:mm") ?? "Completed")</small><br>
                                 <small class="text-success">Order successfully delivered!</small>
                             </li>
                             break;
