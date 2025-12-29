@@ -1,4 +1,3 @@
-
 # MusicoStore
 
 MusicoStore is an e-commerce platform for selling music-related products such as microphones, DVDs, and instruments. The application provides a user-friendly interface for browsing, filtering, and purchasing products.
@@ -240,3 +239,36 @@ Set-up/Run the input
 
 ![Logs stream](image-2.png)
 Logs stream
+
+## Playwright E2E Testing
+
+The project includes a comprehensive Playwright E2E test suite for browser-based testing of all major user flows (guest checkout, registration, cart, coupon, search, etc).
+
+### Running Locally
+
+1. Install Node.js (18+ recommended)
+2. Install dependencies:
+   ```bash
+   npm install
+   npx playwright install --with-deps
+   ```
+3. Start the MVC app:
+   ```bash
+   dotnet run --project MusicoStore.Web/MusicoStore.Web.csproj
+   ```
+4. In a new terminal, run the E2E tests:
+   ```bash
+   npx playwright test Tests/PlaywrightTests/MusicoStoreE2ETests.spec.js --reporter=html
+   ```
+5. View the HTML report in `playwright-report/`.
+
+### CI Integration
+
+- Playwright E2E tests run automatically in GitLab CI using the official Playwright Docker image.
+- See `.gitlab-ci.yml` for the `playwright_e2e` job definition.
+- Results are available as pipeline artifacts.
+
+### Test Coverage
+
+- Guest checkout, registration, cart, coupon, search, navigation, and edge cases are covered.
+- See `Tests/PlaywrightTests/MusicoStoreE2ETests.spec.js` for all scenarios.

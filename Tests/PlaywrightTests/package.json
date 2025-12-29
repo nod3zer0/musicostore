@@ -1,0 +1,12 @@
+{
+  "name": "musicostore-e2e-tests",
+  "version": "1.0.0",
+  "description": "Playwright E2E tests for MusicoStore",
+  "main": "MusicoStoreE2ETests.spec.js",
+  "scripts": {
+    "test": "npx playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.44.0"
+  }
+}
