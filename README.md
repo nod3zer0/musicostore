@@ -1,4 +1,3 @@
-
 # MusicoStore
 
 MusicoStore is an e-commerce platform for selling music-related products such as microphones, DVDs, and instruments. The application provides a user-friendly interface for browsing, filtering, and purchasing products.
@@ -240,3 +239,50 @@ Set-up/Run the input
 
 ![Logs stream](image-2.png)
 Logs stream
+
+## Playwright E2E Testing
+
+The project includes a comprehensive Playwright E2E test suite for browser-based testing of all major user flows (guest checkout, registration, cart, coupon, search, etc).
+
+### Running E2E Tests Locally
+
+1. **Install Node.js** (18+ recommended)
+2. **Install dependencies**:
+   ```bash
+   cd Tests/PlaywrightTests
+   npm install
+   npx playwright install --with-deps
+   ```
+3. **Start the MVC app** (in a separate terminal):
+   ```bash
+   dotnet run --project MusicoStore.Web/MusicoStore.Web.csproj
+   ```
+4. **Run the E2E tests**:
+   ```bash
+   npx playwright test MusicoStoreE2ETests.spec.js --reporter=html
+   ```
+5. **View the HTML report**:
+   Open `playwright-report/index.html` in your browser.
+
+#### Useful Playwright Commands
+
+- Run in headed mode: `npx playwright test --headed`
+- Run specific test: `npx playwright test --grep "Guest Checkout"`
+- Debug mode: `npx playwright test --debug`
+
+### CI Integration
+
+- Playwright E2E tests run automatically in GitLab CI using the official Playwright Docker image.
+- See `.gitlab-ci.yml` for the `playwright_e2e` job definition.
+- Results are available as pipeline artifacts.
+
+### Troubleshooting
+
+- **App Not Running**: Start the MVC app before running tests.
+- **Port in Use**: Stop the process using the port or update the test config.
+- **Slow Tests**: Adjust timeouts in `playwright.config.js` if needed.
+
+### Test Coverage
+
+- Guest checkout, registration, cart, coupon, search, navigation, and edge cases are covered.
+- See `Tests/PlaywrightTests/MusicoStoreE2ETests.spec.js` for all scenarios.

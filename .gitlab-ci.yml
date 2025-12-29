@@ -95,3 +95,43 @@ coverage-report:
     - branches
     - tags
     - merge_requests
+
+playwright_e2e:
+  stage: test
+  image: mcr.microsoft.com/playwright:v1.44.0-jammy
+  before_script: []  # Override global before_script
+  script:
+    - |
+      apt-get update && apt-get install -y dotnet-sdk-8.0 curl
+      cd /builds/OWNER/pv179-musicostore
+      dotnet run --project MusicoStore.Web/MusicoStore.Web.csproj > /tmp/app.log 2>&1 &
+      APP_PID=$!
+      echo "App started with PID: $APP_PID"
+      
+      # Wait for app to be ready (max 30 seconds)
+      for i in {1..30}; do
+        if curl -s http://localhost:5085 > /dev/null; then
+          echo "App is ready!"
+          break
+        fi
+        echo "Waiting for app... ($i/30)"
+        sleep 1
+      done
+      
+      # Run Playwright tests
+      cd Tests/PlaywrightTests
+      npm ci || npm install
+      npx playwright install --with-deps
+      npx playwright test MusicoStoreE2ETests.spec.js --reporter=dot
+      
+      # Kill the app
+      kill $APP_PID || true
+  artifacts:
+    when: always
+    paths:
+      - test-results/
+    expire_in: 1 week
+  only:
+    - merge_requests
+    - main
+    - master
