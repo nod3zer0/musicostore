@@ -1,34 +1,22 @@
-using DataAccessLayer.Data;
-using DataAccessLayer.Models;
+using BusinessLayer.DTOs.Category;
+using BusinessLayer.Services.Category;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace MusicoStore.Web.ViewComponents
 {
     public class CategorySidebarViewComponent : ViewComponent
     {
-        private readonly MusicoStoreDBContext _db;
+        private readonly ICategoryService _categoryService;
 
-        public CategorySidebarViewComponent(MusicoStoreDBContext db)
+        public CategorySidebarViewComponent(ICategoryService categoryService)
         {
-            _db = db;
+            _categoryService = categoryService;
         }
 
         public async Task<IViewComponentResult> InvokeAsync()
         {
-            // Get all active categories with their subcategories
-            var allCategories = await _db.Categories
-                .Where(c => c.IsActive)
-                .Include(c => c.SubCategories)
-                .OrderBy(c => c.Name)
-                .ToListAsync();
-
-            // Get only parent categories (those without a parent)
-            var parentCategories = allCategories
-                .Where(c => c.ParentCategoryID == null)
-                .OrderBy(c => c.Name)
-                .ToList();
-
+            // Get active parent categories with subcategories from service
+            var parentCategories = await _categoryService.GetActiveParentCategoriesAsync(CancellationToken.None);
             return View(parentCategories);
         }
     }

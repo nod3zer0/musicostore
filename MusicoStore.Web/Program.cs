@@ -67,6 +67,9 @@ builder.Services.AddScoped<BusinessLayer.Services.Manufacturer.IManufacturerServ
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddHttpContextAccessor();
 
+// Add Memory Cache for caching services (e.g., CategoryService)
+builder.Services.AddMemoryCache();
+
 // Configure Session
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>

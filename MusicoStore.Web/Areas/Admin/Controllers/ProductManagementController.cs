@@ -8,6 +8,8 @@ using BusinessLayer.Services.Products;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using MusicoStore.Web.Constants;
+using MusicoStore.Web.Helpers;
 
 namespace MusicoStore.Web.Areas.Admin.Controllers
 {
@@ -15,8 +17,6 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
     [Authorize(Roles = "Admin")]
     public class ProductManagementController : Controller
     {
-        private const int DefaultPageSize = 20;
-
         private readonly IProductService _productService;
         private readonly IManufacturerService _manufacturerService;
         private readonly ICategoryService _categoryService;
@@ -50,14 +50,14 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
 
             if (page < 1) page = 1;
 
-            var effectivePageSize = pageSize ?? DefaultPageSize;
-            if (effectivePageSize < 1) effectivePageSize = DefaultPageSize;
+            var effectivePageSize = pageSize ?? PaginationDefaults.AdminPageSize;
+            if (effectivePageSize < 1) effectivePageSize = PaginationDefaults.AdminPageSize;
 
             try
             {
                 var result = await _productService.GetAllAsyncPaginated(filter, ct, page, effectivePageSize);
 
-                await FillFilterDropdownsAsync(filter, ct);
+                await FilterDropdownHelper.FillProductFilterDropdownsAsync(_manufacturerService, _categoryService, filter, ViewBag, ct);
 
                 ViewBag.Filter = filter;
                 ViewBag.Page = result.Page;
@@ -68,9 +68,9 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading products");
-                TempData["ErrorMessage"] = "Failed to load products.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to load products.";
 
-                await FillFilterDropdownsAsync(filter, ct);
+                await FilterDropdownHelper.FillProductFilterDropdownsAsync(_manufacturerService, _categoryService, filter, ViewBag, ct);
 
                 ViewBag.Filter = filter;
                 ViewBag.Page = page;
@@ -95,7 +95,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                 var product = await _productService.GetDetailAsync(id, ct);
                 if (product == null)
                 {
-                    TempData["ErrorMessage"] = "Product not found.";
+                    TempData[TempDataKeys.ErrorMessage] = "Product not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
@@ -104,7 +104,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading product details {ProductId}", id);
-                TempData["ErrorMessage"] = "Failed to load product details.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to load product details.";
                 return RedirectToAction(nameof(Index));
             }
         }
@@ -147,7 +147,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                 var id = await _productService.CreateAsync(dto, ct, UserId: userId);
 
                 _logger.LogInformation("Admin created product {ProductId}", id);
-                TempData["SuccessMessage"] = "Product created successfully.";
+                TempData[TempDataKeys.SuccessMessage] = "Product created successfully.";
 
                 return RedirectToAction(nameof(Details), new { id });
             }
@@ -162,7 +162,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating product");
-                TempData["ErrorMessage"] = "Failed to create product.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to create product.";
 
                 await FillCreateEditDropdownsAsync(dto.ManufacturerId, dto.PrimaryCategoryId, dto.CategoryIds, ct);
                 return View(dto);
@@ -177,7 +177,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                 var detail = await _productService.GetDetailAsync(id, ct);
                 if (detail == null)
                 {
-                    TempData["ErrorMessage"] = "Product not found.";
+                    TempData[TempDataKeys.ErrorMessage] = "Product not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
@@ -213,7 +213,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading product for edit {ProductId}", id);
-                TempData["ErrorMessage"] = "Failed to load product.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to load product.";
                 return RedirectToAction(nameof(Index));
             }
         }
@@ -250,12 +250,12 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                 var ok = await _productService.UpdateAsync(id, dto, allowInactive, ct, UserId: userId);
                 if (!ok)
                 {
-                    TempData["ErrorMessage"] = "Product not found or update failed.";
+                    TempData[TempDataKeys.ErrorMessage] = "Product not found or update failed.";
                     return RedirectToAction(nameof(Index));
                 }
 
                 _logger.LogInformation("Admin updated product {ProductId}", id);
-                TempData["SuccessMessage"] = "Product updated successfully.";
+                TempData[TempDataKeys.SuccessMessage] = "Product updated successfully.";
 
                 return RedirectToAction(nameof(Details), new { id });
             }
@@ -272,7 +272,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating product {ProductId}", id);
-                TempData["ErrorMessage"] = "Failed to update product.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to update product.";
                 return RedirectToAction(nameof(Edit), new { id });
             }
         }
@@ -285,7 +285,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                 var detail = await _productService.GetDetailAsync(id, ct);
                 if (detail == null)
                 {
-                    TempData["ErrorMessage"] = "Product not found.";
+                    TempData[TempDataKeys.ErrorMessage] = "Product not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
@@ -294,7 +294,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading product for delete {ProductId}", id);
-                TempData["ErrorMessage"] = "Failed to load product.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to load product.";
                 return RedirectToAction(nameof(Index));
             }
         }
@@ -312,11 +312,11 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                 if (ok)
                 {
                     _logger.LogInformation("Admin deleted product {ProductId}. UserId={UserId}", id, userId);
-                    TempData["SuccessMessage"] = "Product deleted successfully.";
+                    TempData[TempDataKeys.SuccessMessage] = "Product deleted successfully.";
                 }
                 else
                 {
-                    TempData["ErrorMessage"] = "Product not found or already deleted.";
+                    TempData[TempDataKeys.ErrorMessage] = "Product not found or already deleted.";
                 }
 
                 return RedirectToAction(nameof(Index));
@@ -324,36 +324,15 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning(ex, "Error deleting product {ProductId}", id);
-                TempData["ErrorMessage"] = ex.Message;
+                TempData[TempDataKeys.ErrorMessage] = ex.Message;
                 return RedirectToAction(nameof(Delete), new { id });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting product {ProductId}", id);
-                TempData["ErrorMessage"] = "Failed to delete product.";
+                TempData[TempDataKeys.ErrorMessage] = "Failed to delete product.";
                 return RedirectToAction(nameof(Delete), new { id });
             }
-        }
-
-        private async Task FillFilterDropdownsAsync(ProductFilterDTO filter, CancellationToken ct)
-        {
-            var manufacturers = await _manufacturerService.GetAllAsync(ct);
-            ViewBag.Manufacturers = manufacturers
-                .Select(m => new SelectListItem(
-                    text: m.Name + (m.IsActive ? "" : " (inactive)"),
-                    value: m.Id.ToString(),
-                    selected: filter.ManufacturerId == m.Id))
-                .ToList();
-
-            var categories = await _categoryService.GetAllAsync(ct);
-            var selected = filter.CategoryIds?.ToHashSet() ?? new HashSet<int>();
-
-            ViewBag.Categories = categories
-                .Select(c => new SelectListItem(
-                    text: c.Name + (c.IsActive ? "" : " (inactive)"),
-                    value: c.Id.ToString(),
-                    selected: selected.Contains(c.Id)))
-                .ToList();
         }
 
         private async Task FillCreateEditDropdownsAsync(

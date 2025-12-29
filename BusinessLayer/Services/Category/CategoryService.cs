@@ -26,7 +26,7 @@ namespace BusinessLayer.Services.Category
                 CategoryCacheKeys.AllCategories,
                 async entry =>
                 {
-                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
 
                     var items = await _db.Categories
                         .AsNoTracking()
@@ -55,7 +55,7 @@ namespace BusinessLayer.Services.Category
                 cacheKey,
                 async entry =>
                 {
-                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
 
                     var items = await _db.Categories
                         .AsNoTracking()
@@ -69,6 +69,29 @@ namespace BusinessLayer.Services.Category
                 }) ?? new List<CategoryDTO>();
         }
 
+        public async Task<IReadOnlyList<CategoryDetailDTO>> GetActiveParentCategoriesAsync(CancellationToken ct)
+        {
+            var cacheKey = "Category_ActiveParentCategories";
+
+            return await _cache.GetOrCreateAsync(
+                cacheKey,
+                async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
+
+                    var parentCategories = await _db.Categories
+                        .AsNoTracking()
+                        .Where(c => c.IsActive && c.ParentCategoryID == null)
+                        .Include(c => c.SubCategories!)
+                        .OrderBy(c => c.Name)
+                        .Select(c => CategoryMapper.ToDetailDto(c))
+                        .ToListAsync(ct);
+
+                    _logger.LogInformation("Cached {Count} active parent categories with subcategories", parentCategories.Count);
+                    return (IReadOnlyList<CategoryDetailDTO>)parentCategories;
+                }) ?? new List<CategoryDetailDTO>();
+        }
+
         public async Task<CategoryDetailDTO?> GetActiveDetailAsync(int id, CancellationToken ct)
         {
             var cacheKey = CategoryCacheKeys.GetDetailKey(id);
@@ -77,7 +100,7 @@ namespace BusinessLayer.Services.Category
                 cacheKey,
                 async entry =>
                 {
-                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
 
                     var result = await _db.Categories
                         .AsNoTracking()
@@ -105,7 +128,7 @@ namespace BusinessLayer.Services.Category
                 cacheKey,
                 async entry =>
                 {
-                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
 
                     var result = await _db.Categories
                         .AsNoTracking()
@@ -221,17 +244,17 @@ namespace BusinessLayer.Services.Category
 
             // Find all products in the deleted categories
             var productsInDeletedCategories = await _db.Products
-                .Include(p => p.ProductCategories)
+                .Include(p => p.ProductCategories!)
                 .ThenInclude(pc => pc.Category)
-                .Where(p => p.IsActive && p.ProductCategories.Any(pc => allDeletedCategoryIds.Contains(pc.CategoryID)))
+                .Where(p => p.IsActive && p.ProductCategories!.Any(pc => allDeletedCategoryIds.Contains(pc.CategoryID)))
                 .ToListAsync(ct);
 
             var deletedProductsCount = 0;
             foreach (var product in productsInDeletedCategories)
             {
                 // Check if product has any other active categories (not in the deleted set)
-                var hasOtherActiveCategories = product.ProductCategories
-                    .Any(pc => pc.Category.IsActive && !allDeletedCategoryIds.Contains(pc.CategoryID));
+                var hasOtherActiveCategories = product.ProductCategories!
+                    .Any(pc => pc.Category?.IsActive == true && !allDeletedCategoryIds.Contains(pc.CategoryID));
 
                 // Only soft delete if product belongs ONLY to deleted categories
                 if (!hasOtherActiveCategories)

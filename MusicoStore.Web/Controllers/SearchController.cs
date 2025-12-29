@@ -78,6 +78,7 @@ namespace MusicoStore.Web.Controllers
             }
 
             ViewBag.SearchTerm = q;
+            await Task.CompletedTask;
             return View();
         }
     }
