@@ -244,17 +244,17 @@ namespace BusinessLayer.Services.Category
 
             // Find all products in the deleted categories
             var productsInDeletedCategories = await _db.Products
-                .Include(p => p.ProductCategories)
+                .Include(p => p.ProductCategories!)
                 .ThenInclude(pc => pc.Category)
-                .Where(p => p.IsActive && p.ProductCategories.Any(pc => allDeletedCategoryIds.Contains(pc.CategoryID)))
+                .Where(p => p.IsActive && p.ProductCategories!.Any(pc => allDeletedCategoryIds.Contains(pc.CategoryID)))
                 .ToListAsync(ct);
 
             var deletedProductsCount = 0;
             foreach (var product in productsInDeletedCategories)
             {
                 // Check if product has any other active categories (not in the deleted set)
-                var hasOtherActiveCategories = product.ProductCategories
-                    .Any(pc => pc.Category.IsActive && !allDeletedCategoryIds.Contains(pc.CategoryID));
+                var hasOtherActiveCategories = product.ProductCategories!
+                    .Any(pc => pc.Category?.IsActive == true && !allDeletedCategoryIds.Contains(pc.CategoryID));
 
                 // Only soft delete if product belongs ONLY to deleted categories
                 if (!hasOtherActiveCategories)
