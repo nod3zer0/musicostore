@@ -1,4 +1,4 @@
-@model IEnumerable<DataAccessLayer.Models.Category>
+@model IEnumerable<BusinessLayer.DTOs.Category.CategoryDetailDTO>
 
 <div class="category-sidebar">
     <h5 class="sidebar-title">Categories</h5>
@@ -12,7 +12,7 @@
         {
             var categoryId = ViewContext.HttpContext.Request.Query["categoryId"].ToString();
             var isActive = categoryId == category.Id.ToString();
-            var hasSubcategories = category.SubCategories != null && category.SubCategories.Any(sc => sc.IsActive);
+            var hasSubcategories = category.SubCategories != null && category.SubCategories.Any();
 
             // Check if any subcategory is selected
             var hasActiveSubcategory = hasSubcategories && category.SubCategories!.Any(sc => sc.Id.ToString() == categoryId);
@@ -40,7 +40,7 @@
                 @if (hasSubcategories)
                 {
                     <ul class="list-unstyled subcategory-list @(isActive || hasActiveSubcategory ? "show" : "")" data-parent-id="@category.Id">
-                        @foreach (var subcategory in category.SubCategories!.Where(sc => sc.IsActive).OrderBy(sc => sc.Name))
+                        @foreach (var subcategory in category.SubCategories!.OrderBy(sc => sc.Name))
                         {
                             var isSubActive = categoryId == subcategory.Id.ToString();
                             <li>

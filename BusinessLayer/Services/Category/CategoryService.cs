@@ -69,6 +69,29 @@ namespace BusinessLayer.Services.Category
                 }) ?? new List<CategoryDTO>();
         }
 
+        public async Task<IReadOnlyList<CategoryDetailDTO>> GetActiveParentCategoriesAsync(CancellationToken ct)
+        {
+            var cacheKey = "Category_ActiveParentCategories";
+
+            return await _cache.GetOrCreateAsync(
+                cacheKey,
+                async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
+
+                    var parentCategories = await _db.Categories
+                        .AsNoTracking()
+                        .Where(c => c.IsActive && c.ParentCategoryID == null)
+                        .Include(c => c.SubCategories!)
+                        .OrderBy(c => c.Name)
+                        .Select(c => CategoryMapper.ToDetailDto(c))
+                        .ToListAsync(ct);
+
+                    _logger.LogInformation("Cached {Count} active parent categories with subcategories", parentCategories.Count);
+                    return (IReadOnlyList<CategoryDetailDTO>)parentCategories;
+                }) ?? new List<CategoryDetailDTO>();
+        }
+
         public async Task<CategoryDetailDTO?> GetActiveDetailAsync(int id, CancellationToken ct)
         {
             var cacheKey = CategoryCacheKeys.GetDetailKey(id);
