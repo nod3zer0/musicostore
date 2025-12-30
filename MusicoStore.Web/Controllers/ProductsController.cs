@@ -44,13 +44,11 @@ namespace MusicoStore.Web.Controllers
             filter.OnlyActive = true;
             filter.OnlyInStock = true;
 
+            // If a category is selected, include it and all its subcategories
             if (categoryId.HasValue)
             {
-                filter.CategoryIds ??= [];
-                if (!filter.CategoryIds.Contains(categoryId.Value))
-                {
-                    filter.CategoryIds.Add(categoryId.Value);
-                }
+                var categoryIds = await _categoryService.GetAllDescendantCategoryIdsAsync(categoryId.Value, ct);
+                filter.CategoryIds = new List<int>(categoryIds);
             }
 
 

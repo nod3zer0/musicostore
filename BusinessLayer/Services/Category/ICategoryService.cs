@@ -12,5 +12,6 @@ namespace BusinessLayer.Services.Category
         Task<int> CreateAsync(CategoryCreateDTO dto, CancellationToken ct);
         Task<bool> UpdateAsync(int id, CategoryUpdateDTO dto, bool allowInactive, CancellationToken ct);
         Task<bool> SoftDeleteAsync(int id, CancellationToken ct);
+        Task<IReadOnlyList<int>> GetAllDescendantCategoryIdsAsync(int categoryId, CancellationToken ct);
     }
 }

@@ -34,39 +34,96 @@ namespace DataAccessLayer.Seeding
             context.Manufacturers.AddRange(manufacturers);
             await context.SaveChangesAsync();
 
-            // 2. Seed Categories
-            // First, seed root categories (no parent)
-            var rootCategoryFaker = new Faker<Category>()
-                .RuleFor(c => c.Name, f => f.PickRandom("Guitars", "Keyboards", "Drums", "Wind Instruments", "Percussion", "Accessories", "Amplifiers", "Studio Equipment"))
-                .RuleFor(c => c.Description, f => f.Lorem.Sentence())
-                .RuleFor(c => c.ParentCategoryID, (int?)null)
-                .RuleFor(c => c.Created, baseDate)
-                .RuleFor(c => c.IsActive, true);
+            // 2. Seed Categories with realistic music store hierarchy
+            var rootCategoriesData = new Dictionary<string, string>
+            {
+                { "Guitars", "All types of guitars including acoustic and electric" },
+                { "Keyboards", "Pianos, synthesizers, and keyboard instruments" },
+                { "Drums & Percussion", "Drum kits, cymbals, and percussion instruments" },
+                { "Wind Instruments", "Brass and woodwind instruments for musicians" },
+                { "String Instruments", "Violins, cellos, basses, and other stringed instruments" },
+                { "Audio & Recording", "Microphones, amplifiers, and studio equipment" },
+                { "Accessories", "Picks, strings, stands, and other essentials" }
+            };
 
-            var rootCategories = rootCategoryFaker.Generate(5);
-            context.Categories.AddRange(rootCategories);
+            var rootCategories = new List<Category>();
+            foreach (var rootCat in rootCategoriesData)
+            {
+                var category = new Category
+                {
+                    Name = rootCat.Key,
+                    Description = rootCat.Value,
+                    ParentCategoryID = null,
+                    Created = baseDate,
+                    IsActive = true
+                };
+                rootCategories.Add(category);
+                context.Categories.Add(category);
+            }
             await context.SaveChangesAsync();
 
-            // Then, seed child categories (with parent)
-            var childCategoryFaker = new Faker<Category>()
-                .RuleFor(c => c.Name, f => f.Commerce.Department())
-                .RuleFor(c => c.Description, f => f.Lorem.Sentence())
-                .RuleFor(c => c.ParentCategoryID, f => f.PickRandom(rootCategories).Id)
-                .RuleFor(c => c.Created, baseDate)
-                .RuleFor(c => c.IsActive, true);
+            // Create child categories based on root categories
+            var childCategoriesData = new Dictionary<string, (string parent, string[] children)>
+            {
+                { "Guitars", ("Guitars", new[] { "Electric Guitars", "Acoustic Guitars", "Bass Guitars", "Classical Guitars" }) },
+                { "Keyboards", ("Keyboards", new[] { "Digital Pianos", "Synthesizers", "Stage Keyboards", "MIDI Controllers" }) },
+                { "Drums & Percussion", ("Drums & Percussion", new[] { "Drum Kits", "Cymbals", "Snare Drums", "Percussion Sets" }) },
+                { "Wind Instruments", ("Wind Instruments", new[] { "Saxophones", "Trumpets", "Trombones", "Woodwinds" }) },
+                { "String Instruments", ("String Instruments", new[] { "Violins", "Cellos", "Violas", "Basses" }) },
+                { "Audio & Recording", ("Audio & Recording", new[] { "Microphones", "Amplifiers", "Audio Interfaces", "Speakers" }) },
+                { "Accessories", ("Accessories", new[] { "Strings & Picks", "Stands & Racks", "Cables & Connectors", "Cases & Bags" }) }
+            };
 
-            var childCategories = childCategoryFaker.Generate(8);
-            context.Categories.AddRange(childCategories);
+            var childCategories = new List<Category>();
+            foreach (var rootCatName in rootCategoriesData.Keys)
+            {
+                var rootCategory = rootCategories.First(r => r.Name == rootCatName);
+                var (_, children) = childCategoriesData[rootCatName];
+
+                foreach (var childName in children)
+                {
+                    var childCategory = new Category
+                    {
+                        Name = childName,
+                        Description = $"{childName} and related equipment",
+                        ParentCategoryID = rootCategory.Id,
+                        Created = baseDate,
+                        IsActive = true
+                    };
+                    childCategories.Add(childCategory);
+                    context.Categories.Add(childCategory);
+                }
+            }
             await context.SaveChangesAsync();
 
             // Combine for later use
             var categories = rootCategories.Concat(childCategories).ToList();
 
             // 3. Seed Products with PrimaryCategory
-            // First, generate products without saving
+            // Music instrument names for realistic product naming
+            var instrumentAdjectives = new[]
+            {
+                "Classic", "Professional", "Studio", "Concert", "Digital", "Electric",
+                "Acoustic", "Semi-Hollow", "Solid-Body", "Travel", "Beginner",
+                "Advanced", "Premium", "Ultra", "Pro", "Elite", "Deluxe"
+            };
+
+            var instrumentBases = new[]
+            {
+                "Les Paul", "Stratocaster", "Telecaster", "Jazzmaster", "Jaguar",
+                "SG", "Flying V", "Explorer", "Acoustic Guitar", "Bass Guitar",
+                "Dreadnought", "Folk Guitar", "Ukulele", "Piano", "Keyboard",
+                "Synthesizer", "Drum Kit", "Snare Drum", "Bass Drum", "Cymbal Set",
+                "Saxophone", "Trumpet", "Trombone", "Clarinet", "Flute",
+                "Violin", "Cello", "Viola", "Banjo", "Mandolin",
+                "Microphone", "Amplifier", "Speaker", "Headphones", "Audio Interface"
+            };
+
             var productFaker = new Faker<Product>()
-                .RuleFor(p => p.Name, f => f.Commerce.ProductName())
-                .RuleFor(p => p.Description, f => f.Commerce.ProductDescription())
+                .RuleFor(p => p.Name, f =>
+                    $"{f.PickRandom(instrumentAdjectives)} {f.PickRandom(instrumentBases)}")
+                .RuleFor(p => p.Description, f => f.Hacker.IngVerb() + " " +
+                    f.Commerce.ProductDescription())
                 .RuleFor(p => p.Price, f => decimal.Parse(f.Commerce.Price(100, 5000)))
                 .RuleFor(p => p.Stock, f => f.Random.Int(1, 50))
                 .RuleFor(p => p.ManufacturerId, f => f.PickRandom(manufacturers).Id)
@@ -75,7 +132,7 @@ namespace DataAccessLayer.Seeding
                 .RuleFor(p => p.Created, baseDate)
                 .RuleFor(p => p.IsActive, true);
 
-            var products = productFaker.Generate(10);
+            var products = productFaker.Generate(20);
             context.Products.AddRange(products);
             await context.SaveChangesAsync();
 
@@ -146,39 +203,103 @@ namespace DataAccessLayer.Seeding
             context.OrderItems.AddRange(orderItems);
             await context.SaveChangesAsync();
 
-            // 8. Seed ProductCategories
+            // 8. Seed ProductCategories - Intelligently assign based on product names
             var pcId = 1;
-
-            // Assign each product to 2 random categories, ensuring primary category is included
             var productCategories = new List<ProductCategory>();
+
+            // Define mapping of keywords to category names for smart assignment
+            var keywordToCategoryMap = new Dictionary<string, List<string>>
+            {
+                // Guitar keywords
+                { "Guitar", new List<string> { "Electric Guitars", "Acoustic Guitars", "Classical Guitars" } },
+                { "Stratocaster", new List<string> { "Electric Guitars" } },
+                { "Telecaster", new List<string> { "Electric Guitars" } },
+                { "Jazzmaster", new List<string> { "Electric Guitars" } },
+                { "Jaguar", new List<string> { "Electric Guitars" } },
+                { "Dreadnought", new List<string> { "Acoustic Guitars" } },
+                { "Folk", new List<string> { "Acoustic Guitars" } },
+                { "Bass", new List<string> { "Bass Guitars" } },
+
+                // Keyboard keywords
+                { "Piano", new List<string> { "Digital Pianos" } },
+                { "Keyboard", new List<string> { "Stage Keyboards" } },
+                { "Synthesizer", new List<string> { "Synthesizers" } },
+
+                // Drum keywords
+                { "Drum Kit", new List<string> { "Drum Kits" } },
+                { "Snare", new List<string> { "Snare Drums" } },
+                { "Cymbal", new List<string> { "Cymbals" } },
+                { "Percussion", new List<string> { "Percussion Sets" } },
+
+                // Wind instrument keywords
+                { "Saxophone", new List<string> { "Saxophones" } },
+                { "Trumpet", new List<string> { "Trumpets" } },
+                { "Trombone", new List<string> { "Trombones" } },
+                { "Clarinet", new List<string> { "Woodwinds" } },
+                { "Flute", new List<string> { "Woodwinds" } },
+
+                // String instrument keywords
+                { "Violin", new List<string> { "Violins" } },
+                { "Cello", new List<string> { "Cellos" } },
+                { "Viola", new List<string> { "Violas" } },
+                { "Ukulele", new List<string> { "String Instruments" } },
+                { "Banjo", new List<string> { "String Instruments" } },
+                { "Mandolin", new List<string> { "String Instruments" } },
+
+                // Audio keywords
+                { "Microphone", new List<string> { "Microphones" } },
+                { "Amplifier", new List<string> { "Amplifiers" } },
+                { "Speaker", new List<string> { "Speakers" } },
+                { "Headphones", new List<string> { "Audio Interfaces" } },
+                { "Audio Interface", new List<string> { "Audio Interfaces" } },
+            };
+
             foreach (var product in products)
             {
-                // Always include the primary category first
-                productCategories.Add(new ProductCategory
-                {
-                    Id = pcId++,
-                    ProductID = product.Id,
-                    CategoryID = product.PrimaryCategoryId,
-                    Created = baseDate,
-                    IsActive = true
-                });
+                var assignedCategories = new HashSet<int>();
 
-                // Add 1 additional random category (that's not the primary)
-                var additionalCategory = categories
-                    .Where(c => c.Id != product.PrimaryCategoryId)
-                    .OrderBy(_ => r.Next())
-                    .FirstOrDefault();
-
-                if (additionalCategory != null)
+                // Always include the primary category
+                if (!assignedCategories.Contains(product.PrimaryCategoryId))
                 {
                     productCategories.Add(new ProductCategory
                     {
                         Id = pcId++,
                         ProductID = product.Id,
-                        CategoryID = additionalCategory.Id,
+                        CategoryID = product.PrimaryCategoryId,
                         Created = baseDate,
                         IsActive = true
                     });
+                    assignedCategories.Add(product.PrimaryCategoryId);
+                }
+
+                // Try to find relevant categories based on product name
+                var relevantCategories = new List<Category>();
+                foreach (var kvp in keywordToCategoryMap)
+                {
+                    if (product.Name.Contains(kvp.Key, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var matchingCats = categories
+                            .Where(c => kvp.Value.Contains(c.Name) && !assignedCategories.Contains(c.Id))
+                            .ToList();
+                        relevantCategories.AddRange(matchingCats);
+                    }
+                }
+
+                // Assign up to 2 additional relevant categories
+                foreach (var category in relevantCategories.Distinct().Take(2))
+                {
+                    if (!assignedCategories.Contains(category.Id))
+                    {
+                        productCategories.Add(new ProductCategory
+                        {
+                            Id = pcId++,
+                            ProductID = product.Id,
+                            CategoryID = category.Id,
+                            Created = baseDate,
+                            IsActive = true
+                        });
+                        assignedCategories.Add(category.Id);
+                    }
                 }
             }
 
