@@ -1,3 +1,4 @@
+using BusinessLayer.Constants;
 using BusinessLayer.DTOs.Category;
 using BusinessLayer.Mappers;
 using DataAccessLayer.Data;
@@ -155,6 +156,7 @@ namespace BusinessLayer.Services.Category
         {
             _cache.Remove(CategoryCacheKeys.AllCategories);
             _cache.Remove(CategoryCacheKeys.ActiveCategories);
+            _cache.Remove("Category_ActiveParentCategories");
             _logger.LogInformation("Cache INVALIDATED - All category caches cleared");
         }
 
@@ -307,6 +309,39 @@ namespace BusinessLayer.Services.Category
             }
 
             return descendants;
+        }
+
+        public async Task<IReadOnlyList<int>> GetAllDescendantCategoryIdsAsync(int categoryId, CancellationToken ct)
+        {
+            // Get all categories to work with them in memory
+            var allCategories = await _db.Categories
+                .AsNoTracking()
+                .ToListAsync(ct);
+
+            // Get the requested category
+            var category = allCategories.FirstOrDefault(c => c.Id == categoryId && c.IsActive);
+            if (category == null)
+            {
+                return new List<int> { categoryId }; // Return just the category itself if it doesn't exist
+            }
+
+            var descendants = new List<int> { categoryId }; // Include the category itself
+
+            // Get direct children
+            var directChildren = allCategories.Where(c => c.ParentCategoryID == categoryId && c.IsActive).ToList();
+            foreach (var child in directChildren)
+            {
+                descendants.Add(child.Id);
+
+                // Recursively get descendants of this child
+                var childDescendants = GetDescendantIds(child.Id, allCategories);
+                foreach (var descendantId in childDescendants)
+                {
+                    descendants.Add(descendantId);
+                }
+            }
+
+            return descendants.AsReadOnly();
         }
     }
 }
