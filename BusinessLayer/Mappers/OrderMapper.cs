@@ -36,6 +36,7 @@ public static class OrderMapper
             Id = order.Id,
             OrderDate = order.OrderDate,
             TotalAmount = order.TotalAmount,
+            DiscountAmount = order.DiscountAmount,
             Status = order.Status,
             UserId = order.UserId,
             UserEmail = order.User?.Email,

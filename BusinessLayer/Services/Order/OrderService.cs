@@ -115,6 +115,9 @@ public class OrderService : IOrderService
                 return product.Price * item.Quantity;
             });
 
+            // Apply discount to the final total
+            decimal finalTotal = Math.Max(0, totalAmount - dto.DiscountAmount);
+
             // Create order with the final address ID (either provided or default)
             var orderToCreate = new OrderCreateDTO
             {
@@ -125,7 +128,7 @@ public class OrderService : IOrderService
                 DiscountAmount = dto.DiscountAmount
             };
 
-            var order = OrderMapper.FromCreateDto(orderToCreate, totalAmount);
+            var order = OrderMapper.FromCreateDto(orderToCreate, finalTotal);
             _db.Orders.Add(order);
             await _db.SaveChangesAsync(ct);
 
