@@ -140,6 +140,9 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
 }
 
+// Add global exception handling middleware - catches all unhandled exceptions
+app.UseMiddleware<MusicoStore.Web.Middleware.ExceptionHandlingMiddleware>();
+
 app.UseStaticFiles();
 app.UseMiddleware<Infrastructure.Middleware.RequestLoggingMiddleware>();
 app.UseRouting();

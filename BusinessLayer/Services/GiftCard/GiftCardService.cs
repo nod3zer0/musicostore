@@ -73,6 +73,22 @@ namespace BusinessLayer.Services.GiftCard
                 throw new ArgumentNullException(nameof(dto));
             }
 
+            // Validate required fields
+            if (string.IsNullOrWhiteSpace(dto.Name))
+                throw new ArgumentException("Gift card name is required.", nameof(dto.Name));
+
+            if (dto.Name.Length > 200)
+                throw new ArgumentException("Gift card name cannot exceed 200 characters.", nameof(dto.Name));
+
+            if (dto.DiscountAmount < 1 || dto.DiscountAmount > 100000)
+                throw new ArgumentException("Discount amount must be between 1 and 100,000 CZK.", nameof(dto.DiscountAmount));
+
+            if (dto.NumberOfCoupons < 1 || dto.NumberOfCoupons > 1000)
+                throw new ArgumentException("Number of coupons must be between 1 and 1000.", nameof(dto.NumberOfCoupons));
+
+            if (dto.CouponPrefix != null && dto.CouponPrefix.Length > 20)
+                throw new ArgumentException("Coupon prefix cannot exceed 20 characters.", nameof(dto.CouponPrefix));
+
             ValidateDateRange(dto.ValidFrom, dto.ValidTo);
 
             var giftCard = GiftCardMapper.ToEntity(dto);
@@ -101,6 +117,17 @@ namespace BusinessLayer.Services.GiftCard
             {
                 throw new ArgumentNullException(nameof(dto));
             }
+
+            // Validate required fields
+            if (string.IsNullOrWhiteSpace(dto.Name))
+                throw new ArgumentException("Gift card name is required.", nameof(dto.Name));
+
+            if (dto.Name.Length > 200)
+                throw new ArgumentException("Gift card name cannot exceed 200 characters.", nameof(dto.Name));
+
+            // Only validate discount amount if it's being updated (non-zero value provided)
+            if (dto.DiscountAmount != 0 && (dto.DiscountAmount < 1 || dto.DiscountAmount > 100000))
+                throw new ArgumentException("Discount amount must be between 1 and 100,000 CZK.", nameof(dto.DiscountAmount));
 
             var giftCard = await _db.GiftCards.FindAsync(new object[] { id }, ct);
             if (giftCard == null || !giftCard.IsActive)

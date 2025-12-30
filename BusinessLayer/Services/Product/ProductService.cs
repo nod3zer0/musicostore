@@ -122,6 +122,47 @@ namespace BusinessLayer.Services.Products
 
         public async Task<int> CreateAsync(ProductCreateDTO dto, CancellationToken ct, int? UserId = null)
         {
+            // Input validation
+            if (dto == null)
+            {
+                throw new ArgumentNullException(nameof(dto), "Product data is required");
+            }
+
+            if (string.IsNullOrWhiteSpace(dto.Name))
+            {
+                throw new ArgumentException("Product name is required and cannot be empty.", nameof(dto.Name));
+            }
+
+            if (dto.Name.Length < 1 || dto.Name.Length > 100)
+            {
+                throw new ArgumentException("Product name must be between 1 and 100 characters.", nameof(dto.Name));
+            }
+
+            if (dto.Description != null && dto.Description.Length > 500)
+            {
+                throw new ArgumentException("Product description cannot exceed 500 characters.", nameof(dto.Description));
+            }
+
+            if (dto.Price < 0.01m || dto.Price > 1000000)
+            {
+                throw new ArgumentException("Product price must be between 0.01 and 1,000,000.", nameof(dto.Price));
+            }
+
+            if (dto.Stock < 0 || dto.Stock > 100000)
+            {
+                throw new ArgumentException("Product stock must be between 0 and 100,000.", nameof(dto.Stock));
+            }
+
+            if (dto.ManufacturerId <= 0)
+            {
+                throw new ArgumentException("A valid manufacturer must be selected.", nameof(dto.ManufacturerId));
+            }
+
+            if (dto.PrimaryCategoryId <= 0)
+            {
+                throw new ArgumentException("A valid primary category must be selected.", nameof(dto.PrimaryCategoryId));
+            }
+
             await using var transaction = await _db.Database.BeginTransactionAsync(ct);
 
             try
@@ -184,6 +225,47 @@ namespace BusinessLayer.Services.Products
 
         public async Task<bool> UpdateAsync(int id, ProductUpdateDTO dto, bool allowInactive, CancellationToken ct, int? UserId = null)
         {
+            // Input validation
+            if (dto == null)
+            {
+                throw new ArgumentNullException(nameof(dto), "Product data is required");
+            }
+
+            if (string.IsNullOrWhiteSpace(dto.Name))
+            {
+                throw new ArgumentException("Product name is required and cannot be empty.", nameof(dto.Name));
+            }
+
+            if (dto.Name.Length < 1 || dto.Name.Length > 100)
+            {
+                throw new ArgumentException("Product name must be between 1 and 100 characters.", nameof(dto.Name));
+            }
+
+            if (dto.Description != null && dto.Description.Length > 500)
+            {
+                throw new ArgumentException("Product description cannot exceed 500 characters.", nameof(dto.Description));
+            }
+
+            if (dto.Price < 0.01m || dto.Price > 1000000)
+            {
+                throw new ArgumentException("Product price must be between 0.01 and 1,000,000.", nameof(dto.Price));
+            }
+
+            if (dto.Stock < 0 || dto.Stock > 100000)
+            {
+                throw new ArgumentException("Product stock must be between 0 and 100,000.", nameof(dto.Stock));
+            }
+
+            if (dto.ManufacturerId <= 0)
+            {
+                throw new ArgumentException("A valid manufacturer must be selected.", nameof(dto.ManufacturerId));
+            }
+
+            if (dto.PrimaryCategoryId <= 0)
+            {
+                throw new ArgumentException("A valid primary category must be selected.", nameof(dto.PrimaryCategoryId));
+            }
+
             var entity = await _db.Products
                 .Include(p => p.ProductCategories)
                 .Where(p => p.Id == id && (allowInactive || p.IsActive))

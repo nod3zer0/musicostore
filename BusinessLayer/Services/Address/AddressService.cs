@@ -45,6 +45,22 @@ public class AddressService : IAddressService
     {
         if (dto == null) throw new ArgumentNullException(nameof(dto));
 
+        // Validate required fields
+        if (string.IsNullOrWhiteSpace(dto.Street))
+            throw new ArgumentException("Street is required.", nameof(dto.Street));
+
+        if (string.IsNullOrWhiteSpace(dto.HouseNumber))
+            throw new ArgumentException("House number is required.", nameof(dto.HouseNumber));
+
+        if (string.IsNullOrWhiteSpace(dto.City))
+            throw new ArgumentException("City is required.", nameof(dto.City));
+
+        if (string.IsNullOrWhiteSpace(dto.State))
+            throw new ArgumentException("State/Region is required.", nameof(dto.State));
+
+        if (dto.PostCode <= 0)
+            throw new ArgumentException("Valid post code is required.", nameof(dto.PostCode));
+
         try
         {
             // If linked to a user, validate user exists
