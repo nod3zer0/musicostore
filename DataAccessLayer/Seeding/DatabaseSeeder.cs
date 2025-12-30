@@ -120,9 +120,9 @@ namespace DataAccessLayer.Seeding
             };
 
             var productFaker = new Faker<Product>()
-                .RuleFor(p => p.Name, f => 
+                .RuleFor(p => p.Name, f =>
                     $"{f.PickRandom(instrumentAdjectives)} {f.PickRandom(instrumentBases)}")
-                .RuleFor(p => p.Description, f => f.Hacker.IngVerb() + " " + 
+                .RuleFor(p => p.Description, f => f.Hacker.IngVerb() + " " +
                     f.Commerce.ProductDescription())
                 .RuleFor(p => p.Price, f => decimal.Parse(f.Commerce.Price(100, 5000)))
                 .RuleFor(p => p.Stock, f => f.Random.Int(1, 50))
@@ -219,25 +219,25 @@ namespace DataAccessLayer.Seeding
                 { "Dreadnought", new List<string> { "Acoustic Guitars" } },
                 { "Folk", new List<string> { "Acoustic Guitars" } },
                 { "Bass", new List<string> { "Bass Guitars" } },
-                
+
                 // Keyboard keywords
                 { "Piano", new List<string> { "Digital Pianos" } },
                 { "Keyboard", new List<string> { "Stage Keyboards" } },
                 { "Synthesizer", new List<string> { "Synthesizers" } },
-                
+
                 // Drum keywords
                 { "Drum Kit", new List<string> { "Drum Kits" } },
                 { "Snare", new List<string> { "Snare Drums" } },
                 { "Cymbal", new List<string> { "Cymbals" } },
                 { "Percussion", new List<string> { "Percussion Sets" } },
-                
+
                 // Wind instrument keywords
                 { "Saxophone", new List<string> { "Saxophones" } },
                 { "Trumpet", new List<string> { "Trumpets" } },
                 { "Trombone", new List<string> { "Trombones" } },
                 { "Clarinet", new List<string> { "Woodwinds" } },
                 { "Flute", new List<string> { "Woodwinds" } },
-                
+
                 // String instrument keywords
                 { "Violin", new List<string> { "Violins" } },
                 { "Cello", new List<string> { "Cellos" } },
@@ -245,7 +245,7 @@ namespace DataAccessLayer.Seeding
                 { "Ukulele", new List<string> { "String Instruments" } },
                 { "Banjo", new List<string> { "String Instruments" } },
                 { "Mandolin", new List<string> { "String Instruments" } },
-                
+
                 // Audio keywords
                 { "Microphone", new List<string> { "Microphones" } },
                 { "Amplifier", new List<string> { "Amplifiers" } },
@@ -257,7 +257,7 @@ namespace DataAccessLayer.Seeding
             foreach (var product in products)
             {
                 var assignedCategories = new HashSet<int>();
-                
+
                 // Always include the primary category
                 if (!assignedCategories.Contains(product.PrimaryCategoryId))
                 {
