@@ -81,6 +81,13 @@ namespace MusicoStore.Web.Controllers
 
                 return RedirectToReturnUrlOrDefault(returnUrl, nameof(Index));
             }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning(ex, "Validation error creating address");
+                ModelState.AddModelError("", ex.Message);
+                SetReturnUrl(returnUrl);
+                return View(dto);
+            }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning(ex, "Validation error creating address");
@@ -177,6 +184,13 @@ namespace MusicoStore.Web.Controllers
                 TempData["SuccessMessage"] = "Address updated successfully";
                 return RedirectToAction(nameof(Index));
             }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning(ex, "Validation error updating address {AddressId}", id);
+                ModelState.AddModelError("", ex.Message);
+                ViewBag.AddressId = id;
+                return View(dto);
+            }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning(ex, "Validation error updating address {AddressId}", id);
@@ -225,6 +239,12 @@ namespace MusicoStore.Web.Controllers
                     TempData["ErrorMessage"] = "Failed to delete address";
                 }
 
+                return RedirectToAction(nameof(Index));
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning(ex, "Error deleting address {AddressId}", id);
+                TempData["ErrorMessage"] = ex.Message;
                 return RedirectToAction(nameof(Index));
             }
             catch (InvalidOperationException ex)

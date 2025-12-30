@@ -57,6 +57,10 @@ namespace MusicoStore.Web.Controllers
                 await _cartService.AddToCartAsync(productId, quantity);
                 TempData["SuccessMessage"] = "Product added to cart!";
             }
+            catch (ArgumentException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
             catch (InvalidOperationException ex)
             {
                 TempData["ErrorMessage"] = ex.Message;
@@ -75,6 +79,10 @@ namespace MusicoStore.Web.Controllers
             {
                 await _cartService.UpdateQuantityAsync(productId, quantity);
                 TempData["SuccessMessage"] = "Cart updated!";
+            }
+            catch (ArgumentException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
             }
             catch (InvalidOperationException ex)
             {
@@ -307,6 +315,10 @@ namespace MusicoStore.Web.Controllers
                 {
                     TempData["ErrorMessage"] = result.ErrorMessage ?? "Invalid coupon code";
                 }
+            }
+            catch (ArgumentException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
             }
             catch (InvalidOperationException ex)
             {
