@@ -2,6 +2,7 @@ stages:
   - build
   - test
   - coverage
+  - deploy
 
 image: mcr.microsoft.com/dotnet/sdk:8.0
 
@@ -135,3 +136,29 @@ playwright_e2e:
     - merge_requests
     - main
     - master
+
+docker_build_and_push:
+  stage: deploy
+  image: docker:27
+  services:
+    - name: docker:27-dind
+      command: ["--tls=false"]
+  tags:
+    - shared-fi
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+  needs:
+    - test
+    - coverage-report
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - echo "$ACR_PASSWORD" | docker login "$ACR_LOGIN_SERVER" -u "$ACR_USERNAME" --password-stdin
+
+    # API
+    - docker build --target api -t "$ACR_LOGIN_SERVER/$ACR_REPO_API:$CI_COMMIT_TAG" .
+    - docker push "$ACR_LOGIN_SERVER/$ACR_REPO_API:$CI_COMMIT_TAG"
+
+    # WEB
+    - docker build --target web -t "$ACR_LOGIN_SERVER/$ACR_REPO_WEB:$CI_COMMIT_TAG" .
+    - docker push "$ACR_LOGIN_SERVER/$ACR_REPO_WEB:$CI_COMMIT_TAG"
