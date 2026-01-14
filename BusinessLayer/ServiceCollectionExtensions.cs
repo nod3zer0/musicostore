@@ -1,5 +1,4 @@
-﻿using BusinessLayer.Facades;
-using BusinessLayer.Services.Address;
+﻿using BusinessLayer.Services.Address;
 using BusinessLayer.Services.AuditLog;
 using BusinessLayer.Services.Category;
 using BusinessLayer.Services.Image;
@@ -17,7 +16,6 @@ namespace BusinessLayer
     {
         public static IServiceCollection AddBusinessServices(this IServiceCollection services)
         {
-            services.AddScoped<IProductFacade, ProductFacade>();
             services.AddScoped<IProductService, ProductService>();
             services.AddScoped<IImageService, ImageService>();
             services.AddScoped<IManufacturerService, ManufacturerService>();

@@ -42,7 +42,7 @@ namespace MusicoStore.Controllers
         {
             var dtoFilter = ProductApiMapper.ToFilterDto(filter);
 
-            var pagedDtos = await _productService.GetAllAsyncPaginated(dtoFilter, ct, page, pageSize);
+            var pagedDtos = await _productService.GetAllPaginatedAsync(dtoFilter, ct, page, pageSize);
 
             var result = ProductApiMapper.ToPaginatedModel(pagedDtos);
 

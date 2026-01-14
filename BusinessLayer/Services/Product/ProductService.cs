@@ -1,15 +1,11 @@
 ﻿using BusinessLayer.DTOs.AuditLog;
 using BusinessLayer.DTOs.Common;
 using BusinessLayer.DTOs.Product;
-using BusinessLayer.Facades;
 using BusinessLayer.QueryObjects.Product;
 using BusinessLayer.Services.AuditLog;
 using BusinessLayer.Services.Image;
 using DataAccessLayer.Data;
 using DataAccessLayer.Models;
-using Infrastructure;
-using Infrastructure.Models;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System;
@@ -20,16 +16,19 @@ namespace BusinessLayer.Services.Products
     {
         private readonly MusicoStoreDBContext _db;
         private readonly ILogger<ProductService> _logger;
-        private readonly IProductFacade _facade;
+        private readonly IImageService _imageService;
+        private readonly IAuditLogService _auditLogService;
 
         public ProductService(
             MusicoStoreDBContext db,
             ILogger<ProductService> logger,
-            IProductFacade facade)
+            IImageService imageService,
+            IAuditLogService auditLogService)
         {
             _db = db;
             _logger = logger;
-            _facade = facade;
+            _imageService = imageService;
+            _auditLogService = auditLogService;
         }
 
         public async Task<IReadOnlyList<ProductDTO>> GetAllAsync(
@@ -49,7 +48,7 @@ namespace BusinessLayer.Services.Products
             return items;
         }
 
-        public async Task<PaginatedResultDTO<ProductDTO>> GetAllAsyncPaginated(
+        public async Task<PaginatedResultDTO<ProductDTO>> GetAllPaginatedAsync(
             ProductFilterDTO filter,
             CancellationToken ct,
             int page = 1,
@@ -128,40 +127,13 @@ namespace BusinessLayer.Services.Products
                 throw new ArgumentNullException(nameof(dto), "Product data is required");
             }
 
-            if (string.IsNullOrWhiteSpace(dto.Name))
-            {
-                throw new ArgumentException("Product name is required and cannot be empty.", nameof(dto.Name));
-            }
-
-            if (dto.Name.Length < 1 || dto.Name.Length > 100)
-            {
-                throw new ArgumentException("Product name must be between 1 and 100 characters.", nameof(dto.Name));
-            }
-
-            if (dto.Description != null && dto.Description.Length > 500)
-            {
-                throw new ArgumentException("Product description cannot exceed 500 characters.", nameof(dto.Description));
-            }
-
-            if (dto.Price < 0.01m || dto.Price > 1000000)
-            {
-                throw new ArgumentException("Product price must be between 0.01 and 1,000,000.", nameof(dto.Price));
-            }
-
-            if (dto.Stock < 0 || dto.Stock > 100000)
-            {
-                throw new ArgumentException("Product stock must be between 0 and 100,000.", nameof(dto.Stock));
-            }
-
-            if (dto.ManufacturerId <= 0)
-            {
-                throw new ArgumentException("A valid manufacturer must be selected.", nameof(dto.ManufacturerId));
-            }
-
-            if (dto.PrimaryCategoryId <= 0)
-            {
-                throw new ArgumentException("A valid primary category must be selected.", nameof(dto.PrimaryCategoryId));
-            }
+            ValidateProductEditDto(
+                dto.Name,
+                dto.Description,
+                dto.Price,
+                dto.Stock,
+                dto.ManufacturerId,
+                dto.PrimaryCategoryId);
 
             await using var transaction = await _db.Database.BeginTransactionAsync(ct);
 
@@ -189,7 +161,7 @@ namespace BusinessLayer.Services.Products
                         $"Primary category with ID {dto.PrimaryCategoryId} does not exist or is inactive.");
                 }
 
-                var imageUrl = await _facade.SaveImageAsync(dto.Image, ct);
+                var imageUrl = await _imageService.SaveImageAsync(dto.Image, ct);
 
                 var entity = ProductMapper.FromCreateDto(dto, imageUrl);
                 _db.Products.Add(entity);
@@ -225,46 +197,19 @@ namespace BusinessLayer.Services.Products
 
         public async Task<bool> UpdateAsync(int id, ProductUpdateDTO dto, bool allowInactive, CancellationToken ct, int? UserId = null)
         {
-            // Input validation
             if (dto == null)
             {
                 throw new ArgumentNullException(nameof(dto), "Product data is required");
             }
 
-            if (string.IsNullOrWhiteSpace(dto.Name))
-            {
-                throw new ArgumentException("Product name is required and cannot be empty.", nameof(dto.Name));
-            }
+            ValidateProductEditDto(
+                dto.Name,
+                dto.Description,
+                dto.Price,
+                dto.Stock,
+                dto.ManufacturerId,
+                dto.PrimaryCategoryId);
 
-            if (dto.Name.Length < 1 || dto.Name.Length > 100)
-            {
-                throw new ArgumentException("Product name must be between 1 and 100 characters.", nameof(dto.Name));
-            }
-
-            if (dto.Description != null && dto.Description.Length > 500)
-            {
-                throw new ArgumentException("Product description cannot exceed 500 characters.", nameof(dto.Description));
-            }
-
-            if (dto.Price < 0.01m || dto.Price > 1000000)
-            {
-                throw new ArgumentException("Product price must be between 0.01 and 1,000,000.", nameof(dto.Price));
-            }
-
-            if (dto.Stock < 0 || dto.Stock > 100000)
-            {
-                throw new ArgumentException("Product stock must be between 0 and 100,000.", nameof(dto.Stock));
-            }
-
-            if (dto.ManufacturerId <= 0)
-            {
-                throw new ArgumentException("A valid manufacturer must be selected.", nameof(dto.ManufacturerId));
-            }
-
-            if (dto.PrimaryCategoryId <= 0)
-            {
-                throw new ArgumentException("A valid primary category must be selected.", nameof(dto.PrimaryCategoryId));
-            }
 
             var entity = await _db.Products
                 .Include(p => p.ProductCategories)
@@ -310,24 +255,12 @@ namespace BusinessLayer.Services.Products
                 }
             }
 
-            var beforeJson = System.Text.Json.JsonSerializer.Serialize(new
-            {
-                entity.Id,
-                entity.Name,
-                entity.Description,
-                entity.Price,
-                entity.Stock,
-                entity.ImageUrl,
-                entity.ManufacturerId,
-                Categories = entity.ProductCategories?.Select(pc => pc.CategoryID).ToList()
-            });
-
             string? newImageUrl = null;
 
             if (dto.Image is not null)
             {
-                await _facade.DeleteImageByUrlAsync(entity.ImageUrl, ct);
-                newImageUrl = await _facade.SaveImageAsync(dto.Image, ct);
+                await _imageService.DeleteImageByUrlAsync(entity.ImageUrl, ct);
+                newImageUrl = await _imageService.SaveImageAsync(dto.Image, ct);
             }
 
             ProductMapper.ApplyUpdate(entity, dto, newImageUrl);
@@ -380,7 +313,7 @@ namespace BusinessLayer.Services.Products
                 Action = action
             };
 
-            await _facade.LogAsync(logDto, ct);
+            await _auditLogService.LogAsync(logDto, ct);
         }
 
         private string CreateProductSnapshot(Product entity)
@@ -400,6 +333,49 @@ namespace BusinessLayer.Services.Products
                 entity.IsActive
             };
             return System.Text.Json.JsonSerializer.Serialize(snapshot);
+        }
+
+        private static void ValidateProductEditDto(string? name,
+            string? description,
+            decimal price,
+            int stock,
+            int manufacturerId,
+            int primaryCategoryId)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new ArgumentException("Product name is required and cannot be empty.", nameof(name));
+            }
+
+            if (name.Length < 1 || name.Length > 100)
+            {
+                throw new ArgumentException("Product name must be between 1 and 100 characters.", nameof(name));
+            }
+
+            if (description != null && description.Length > 500)
+            {
+                throw new ArgumentException("Product description cannot exceed 500 characters.", nameof(description));
+            }
+
+            if (price < 0.01m || price > 1000000)
+            {
+                throw new ArgumentException("Product price must be between 0.01 and 1,000,000.", nameof(price));
+            }
+
+            if (stock < 0 || stock > 100000)
+            {
+                throw new ArgumentException("Product stock must be between 0 and 100,000.", nameof(stock));
+            }
+
+            if (manufacturerId <= 0)
+            {
+                throw new ArgumentException("A valid manufacturer must be selected.", nameof(manufacturerId));
+            }
+
+            if (primaryCategoryId <= 0)
+            {
+                throw new ArgumentException("A valid primary category must be selected.", nameof(primaryCategoryId));
+            }
         }
     }
 }

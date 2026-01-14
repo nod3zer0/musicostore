@@ -1,15 +1,18 @@
-﻿using System.Security.Claims;
+﻿using Bogus.DataSets;
 using BusinessLayer.DTOs.Common;
 using BusinessLayer.DTOs.Product;
 using BusinessLayer.QueryObjects.Product;
 using BusinessLayer.Services.Category;
 using BusinessLayer.Services.Manufacturer;
 using BusinessLayer.Services.Products;
+using DataAccessLayer.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using MusicoStore.Web.Areas.Admin.ViewModels.ProductManagement;
 using MusicoStore.Web.Constants;
 using MusicoStore.Web.Helpers;
+using System.Security.Claims;
 
 namespace MusicoStore.Web.Areas.Admin.Controllers
 {
@@ -55,7 +58,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
 
             try
             {
-                var result = await _productService.GetAllAsyncPaginated(filter, ct, page, effectivePageSize);
+                var result = await _productService.GetAllPaginatedAsync(filter, ct, page, effectivePageSize);
 
                 await FilterDropdownHelper.FillProductFilterDropdownsAsync(_manufacturerService, _categoryService, filter, ViewBag, ct);
 
@@ -112,27 +115,23 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
         // GET: Admin/ProductManagement/Create
         public async Task<IActionResult> Create(CancellationToken ct = default)
         {
-            await FillCreateEditDropdownsAsync(
-                selectedManufacturerId: null,
-                selectedPrimaryCategoryId: null,
-                selectedCategoryIds: null,
-                ct);
-
-            return View(new ProductCreateDTO());
+            var vm = new ProductCreateViewModel();
+            await FillCreateEditDropdownsAsync(vm, ct);
+            return View(vm);
         }
 
         // POST: Admin/ProductManagement/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(ProductCreateDTO dto, CancellationToken ct = default)
+        public async Task<IActionResult> Create(ProductCreateViewModel vm, CancellationToken ct = default)
         {
-            NormalizeCategories(dto);
-
+            vm.CategoryIds = NormalizeCategories(vm.CategoryIds, vm.PrimaryCategoryId);
             if (!ModelState.IsValid)
             {
-                await FillCreateEditDropdownsAsync(dto.ManufacturerId, dto.PrimaryCategoryId, dto.CategoryIds, ct);
-                return View(dto);
+                await FillCreateEditDropdownsAsync(vm, ct);
+                return View(vm);
             }
+
 
             try
             {
@@ -141,8 +140,20 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                 _logger.LogInformation(
                     "Admin creating product. UserId={UserId}, PrimaryCategoryId={Primary}, CategoryIds=[{Ids}]",
                     userId,
-                    dto.PrimaryCategoryId,
-                    string.Join(",", dto.CategoryIds ?? new List<int>()));
+                    vm.PrimaryCategoryId,
+                    string.Join(",", vm.CategoryIds ?? new List<int>()));
+
+                var dto = new ProductCreateDTO
+                {
+                    Name = vm.Name,
+                    Description = vm.Description,
+                    Price = vm.Price,
+                    Stock = vm.Stock,
+                    Image = vm.Image,
+                    ManufacturerId = vm.ManufacturerId,
+                    PrimaryCategoryId = vm.PrimaryCategoryId,
+                    CategoryIds = vm.CategoryIds!
+                };
 
                 var id = await _productService.CreateAsync(dto, ct, UserId: userId);
 
@@ -156,16 +167,16 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                 _logger.LogWarning(ex, "Validation error creating product");
                 ModelState.AddModelError("", ex.Message);
 
-                await FillCreateEditDropdownsAsync(dto.ManufacturerId, dto.PrimaryCategoryId, dto.CategoryIds, ct);
-                return View(dto);
+                await FillCreateEditDropdownsAsync(vm, ct);
+                return View(vm);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating product");
                 TempData[TempDataKeys.ErrorMessage] = "Failed to create product.";
 
-                await FillCreateEditDropdownsAsync(dto.ManufacturerId, dto.PrimaryCategoryId, dto.CategoryIds, ct);
-                return View(dto);
+                await FillCreateEditDropdownsAsync(vm, ct);
+                return View(vm);
             }
         }
 
@@ -181,15 +192,22 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
-                var manufacturerId = detail.Manufacturer?.Id ?? detail.ManufacturerIdFallback();
+                if (detail.Manufacturer == null)
+                {
+                    TempData[TempDataKeys.ErrorMessage] = "Product Manufacturer has to be specified.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                var manufacturerId = detail.Manufacturer!.Id;
                 var primaryCategoryId = detail.PrimaryCategory?.Id ?? 0;
 
                 var categoryIds = detail.Categories?.Select(c => c.Id).Distinct().ToList() ?? new List<int>();
                 if (primaryCategoryId > 0 && !categoryIds.Contains(primaryCategoryId))
                     categoryIds.Add(primaryCategoryId);
 
-                var dto = new ProductUpdateDTO
+                var vm = new ProductEditViewModel
                 {
+                    Id = id,
                     Name = detail.Name,
                     Description = detail.Description,
                     Price = detail.Price,
@@ -198,17 +216,12 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                     PrimaryCategoryId = primaryCategoryId,
                     CategoryIds = categoryIds,
                     IsActive = detail.IsActive,
-                    Updated = detail.Updated
+                    CurrentImageUrl = detail.ImageUrl
                 };
 
-                NormalizeCategories(dto);
-
-                await FillCreateEditDropdownsAsync(dto.ManufacturerId, dto.PrimaryCategoryId, dto.CategoryIds, ct);
-
-                ViewBag.ProductId = id;
-                ViewBag.ImageUrl = detail.ImageUrl;
-
-                return View(dto);
+                vm.CategoryIds = NormalizeCategories(vm.CategoryIds, vm.PrimaryCategoryId);
+                await FillCreateEditDropdownsAsync(vm, ct);
+                return View(vm);
             }
             catch (Exception ex)
             {
@@ -223,17 +236,16 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
             int id,
-            ProductUpdateDTO dto,
+            ProductEditViewModel vm,
             bool allowInactive = true,
             CancellationToken ct = default)
         {
-            NormalizeCategories(dto);
-
+            vm.Id = id;
+            vm.CategoryIds = NormalizeCategories(vm.CategoryIds, vm.PrimaryCategoryId);
             if (!ModelState.IsValid)
             {
-                await FillCreateEditDropdownsAsync(dto.ManufacturerId, dto.PrimaryCategoryId, dto.CategoryIds, ct);
-                ViewBag.ProductId = id;
-                return View(dto);
+                await FillCreateEditDropdownsAsync(vm, ct);
+                return View(vm);
             }
 
             try
@@ -244,8 +256,21 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                     "Admin updating product {ProductId}. UserId={UserId}, PrimaryCategoryId={Primary}, CategoryIds=[{Ids}]",
                     id,
                     userId,
-                    dto.PrimaryCategoryId,
-                    string.Join(",", dto.CategoryIds ?? new List<int>()));
+                    vm.PrimaryCategoryId,
+                    string.Join(",", vm.CategoryIds ?? new List<int>()));
+
+                var dto = new ProductUpdateDTO
+                {
+                    Name = vm.Name,
+                    Description = vm.Description,
+                    Price = vm.Price,
+                    Stock = vm.Stock,
+                    Image = vm.Image,
+                    ManufacturerId = vm.ManufacturerId,
+                    PrimaryCategoryId = vm.PrimaryCategoryId,
+                    CategoryIds = vm.CategoryIds!,
+                    IsActive = vm.IsActive
+                };
 
                 var ok = await _productService.UpdateAsync(id, dto, allowInactive, ct, UserId: userId);
                 if (!ok)
@@ -264,10 +289,9 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                 _logger.LogWarning(ex, "Validation error updating product {ProductId}", id);
                 ModelState.AddModelError("", ex.Message);
 
-                await FillCreateEditDropdownsAsync(dto.ManufacturerId, dto.PrimaryCategoryId, dto.CategoryIds, ct);
-                ViewBag.ProductId = id;
+                await FillCreateEditDropdownsAsync(vm, ct);
 
-                return View(dto);
+                return View(vm);
             }
             catch (Exception ex)
             {
@@ -289,7 +313,17 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
-                return View(detail);
+                var vm = new ProductDeleteViewModel
+                {
+                    Id = detail.Id,
+                    Name = detail.Name,
+                    Price = detail.Price,
+                    Stock = detail.Stock,
+                    ManufacturerName = detail.Manufacturer?.Name,
+                    IsActive = detail.IsActive
+                };
+
+                return View(vm);
             }
             catch (Exception ex)
             {
@@ -335,31 +369,27 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             }
         }
 
-        private async Task FillCreateEditDropdownsAsync(
-            int? selectedManufacturerId,
-            int? selectedPrimaryCategoryId,
-            List<int>? selectedCategoryIds,
-            CancellationToken ct)
+        private async Task FillCreateEditDropdownsAsync(ProductFormViewModel vm, CancellationToken ct)
         {
             var manufacturers = await _manufacturerService.GetAllAsync(ct);
-            ViewBag.Manufacturers = manufacturers
+            vm.Manufacturers = manufacturers
                 .Select(m => new SelectListItem(
                     text: m.Name + (m.IsActive ? "" : " (inactive)"),
                     value: m.Id.ToString(),
-                    selected: selectedManufacturerId == m.Id))
+                    selected: vm.ManufacturerId == m.Id))
                 .ToList();
 
             var categories = await _categoryService.GetAllAsync(ct);
 
-            ViewBag.PrimaryCategories = categories
+            vm.PrimaryCategories = categories
                 .Select(c => new SelectListItem(
                     text: c.Name + (c.IsActive ? "" : " (inactive)"),
                     value: c.Id.ToString(),
-                    selected: selectedPrimaryCategoryId == c.Id))
+                    selected: vm.PrimaryCategoryId == c.Id))
                 .ToList();
 
-            var selected = (selectedCategoryIds ?? new List<int>()).ToHashSet();
-            ViewBag.Categories = categories
+            var selected = (vm.CategoryIds ?? new List<int>()).ToHashSet();
+            vm.Categories = categories
                 .Select(c => new SelectListItem(
                     text: c.Name + (c.IsActive ? "" : " (inactive)"),
                     value: c.Id.ToString(),
@@ -367,32 +397,20 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                 .ToList();
         }
 
-        private static void NormalizeCategories(ProductCreateDTO dto)
+        private static List<int> NormalizeCategories(List<int>? categoryIds, int primaryCategoryId)
         {
-            dto.CategoryIds ??= new List<int>();
-            if (dto.PrimaryCategoryId > 0 && !dto.CategoryIds.Contains(dto.PrimaryCategoryId))
-                dto.CategoryIds.Add(dto.PrimaryCategoryId);
-        }
-
-        private static void NormalizeCategories(ProductUpdateDTO dto)
-        {
-            dto.CategoryIds ??= new List<int>();
-            if (dto.PrimaryCategoryId > 0 && !dto.CategoryIds.Contains(dto.PrimaryCategoryId))
-                dto.CategoryIds.Add(dto.PrimaryCategoryId);
+            var list = categoryIds ?? new List<int>();
+            if (primaryCategoryId > 0 && !list.Contains(primaryCategoryId))
+            {
+                list.Add(primaryCategoryId);
+            }
+            return list;
         }
 
         private int? GetCurrentUserId()
         {
             var idStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
             return int.TryParse(idStr, out var id) ? id : null;
-        }
-    }
-
-    internal static class ProductDetailDtoExtensions
-    {
-        public static int ManufacturerIdFallback(this ProductDetailDTO detail)
-        {
-            return 0;
         }
     }
 }

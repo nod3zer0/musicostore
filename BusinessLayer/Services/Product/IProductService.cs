@@ -10,7 +10,7 @@ namespace BusinessLayer.Services.Products
             ProductFilterDTO filter,
             CancellationToken ct);
 
-        Task<PaginatedResultDTO<ProductDTO>> GetAllAsyncPaginated(
+        Task<PaginatedResultDTO<ProductDTO>> GetAllPaginatedAsync(
             ProductFilterDTO filter,
             CancellationToken ct,
             int page = 1,

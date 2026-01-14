@@ -1,7 +1,9 @@
-﻿using BusinessLayer.DTOs.Manufacturer;
+﻿using BusinessLayer.Constants;
+using BusinessLayer.DTOs.Manufacturer;
 using BusinessLayer.Mappers;
 using DataAccessLayer.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -15,44 +17,87 @@ namespace BusinessLayer.Services.Manufacturer
     {
         private readonly MusicoStoreDBContext _db;
         private readonly ILogger<ManufacturerService> _logger;
+        private readonly IMemoryCache _cache;
 
-        public ManufacturerService(MusicoStoreDBContext db, ILogger<ManufacturerService> logger)
+        public ManufacturerService(MusicoStoreDBContext db, ILogger<ManufacturerService> logger, IMemoryCache cache)
         {
             _db = db;
             _logger = logger;
+            _cache = cache;
         }
 
         public async Task<IReadOnlyList<ManufacturerDTO>> GetAllAsync(CancellationToken ct)
         {
-            var items = await _db.Manufacturers
-                .AsNoTracking()
-                .OrderBy(m => m.Id)
-                .Select(m => ManufacturerMapper.ToDto(m))
-                .ToListAsync(ct);
+            return await _cache.GetOrCreateAsync(
+                ManufacturerCacheKeys.AllManufacturers,
+                async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1);
 
-            return items;
+                    var items = await _db.Manufacturers
+                        .AsNoTracking()
+                        .OrderBy(m => m.Id)
+                        .Select(m => ManufacturerMapper.ToDto(m))
+                        .ToListAsync(ct);
+
+                    return (IReadOnlyList<ManufacturerDTO>)items;
+                }) ?? new List<ManufacturerDTO>();
         }
 
         public async Task<IReadOnlyList<ManufacturerDTO>> GetAllActiveAsync(CancellationToken ct)
         {
-            var items = await _db.Manufacturers
-                .AsNoTracking()
-                .Where(m => m.IsActive)
-                .OrderBy(m => m.Id)
-                .Select(m => ManufacturerMapper.ToDto(m))
-                .ToListAsync(ct);
+            var cacheKey = ManufacturerCacheKeys.ActiveManufacturers;
 
-            return items;
+            if (_cache.TryGetValue(cacheKey, out IReadOnlyList<ManufacturerDTO>? cachedValue))
+            {
+                _logger.LogInformation("Cache HIT for {CacheKey} - returning cached data", cacheKey);
+                return cachedValue!;
+            }
+
+            _logger.LogInformation("Cache MISS for {CacheKey} - fetching from database", cacheKey);
+
+            return await _cache.GetOrCreateAsync(
+                cacheKey,
+                async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+
+                    var items = await _db.Manufacturers
+                        .AsNoTracking()
+                        .Where(m => m.IsActive)
+                        .OrderBy(m => m.Id)
+                        .Select(m => ManufacturerMapper.ToDto(m))
+                        .ToListAsync(ct);
+
+                    _logger.LogInformation("Cached {Count} active manufacturers for {CacheKey}", items.Count, cacheKey);
+                    return (IReadOnlyList<ManufacturerDTO>)items;
+                }) ?? new List<ManufacturerDTO>();
         }
 
         public async Task<ManufacturerDetailDTO?> GetDetailAsync(int id, CancellationToken ct)
         {
-            var m = await _db.Manufacturers
-                .AsNoTracking()
-                .Include(m => m.Products)
-                .FirstOrDefaultAsync(m => m.Id == id, ct);
+            var cacheKey = ManufacturerCacheKeys.GetDetailKey(id);
 
-            return m == null ? null : ManufacturerMapper.ToDetailDto(m);
+            return await _cache.GetOrCreateAsync(
+                cacheKey,
+                async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
+
+                    var m = await _db.Manufacturers
+                        .AsNoTracking()
+                        .Include(x => x.Products)
+                        .FirstOrDefaultAsync(x => x.Id == id, ct);
+
+                    var result = m == null ? null : ManufacturerMapper.ToDetailDto(m);
+
+                    if (result == null)
+                    {
+                        entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(10);
+                    }
+
+                    return result;
+                });
         }
 
         public async Task<int> CreateAsync(ManufacturerCreateDTO dto, CancellationToken ct)
@@ -62,6 +107,8 @@ namespace BusinessLayer.Services.Manufacturer
                 var entity = ManufacturerMapper.FromCreateDto(dto);
                 _db.Manufacturers.Add(entity);
                 await _db.SaveChangesAsync(ct);
+                _cache.Remove(ManufacturerCacheKeys.AllManufacturers);
+                _cache.Remove(ManufacturerCacheKeys.ActiveManufacturers);
                 return entity.Id;
             }
             catch (Exception ex)
@@ -83,6 +130,7 @@ namespace BusinessLayer.Services.Manufacturer
 
             ManufacturerMapper.ApplyUpdate(entity, dto);
             await _db.SaveChangesAsync(ct);
+            InvalidateManufacturerCaches(id);
             return true;
         }
 
@@ -97,7 +145,15 @@ namespace BusinessLayer.Services.Manufacturer
             entity.IsActive = false;
             entity.Updated = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
+            InvalidateManufacturerCaches(id);
             return true;
+        }
+
+        private void InvalidateManufacturerCaches(int id)
+        {
+            _cache.Remove(ManufacturerCacheKeys.GetDetailKey(id));
+            _cache.Remove(ManufacturerCacheKeys.AllManufacturers);
+            _cache.Remove(ManufacturerCacheKeys.ActiveManufacturers);
         }
     }
 }

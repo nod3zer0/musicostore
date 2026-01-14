@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Caching.Memory;
+
 namespace Tests.Services
 {
     public class ManufacturerServiceTests : IDisposable
@@ -5,6 +7,7 @@ namespace Tests.Services
         private MusicoStoreDBContext _dbContext;
         private ManufacturerService _manufacturerService;
         private Mock<ILogger<ManufacturerService>> _mockLogger;
+        private readonly IMemoryCache _cache;
 
         public ManufacturerServiceTests()
         {
@@ -14,7 +17,8 @@ namespace Tests.Services
 
             _dbContext = new MusicoStoreDBContext(options);
             _mockLogger = new Mock<ILogger<ManufacturerService>>();
-            _manufacturerService = new ManufacturerService(_dbContext, _mockLogger.Object);
+            _cache = new MemoryCache(new MemoryCacheOptions());
+            _manufacturerService = new ManufacturerService(_dbContext, _mockLogger.Object, _cache);
         }
 
         public void Dispose()
