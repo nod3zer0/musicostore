@@ -144,6 +144,7 @@ docker_build_and_push:
     entrypoint: [""]
   tags:
     - shared-fi
+  before_script: []
   needs:
     - test
     - coverage-report
