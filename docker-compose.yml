@@ -131,8 +131,6 @@ services:
       - graylog-data:/usr/share/graylog/data
     ports:
       - "9000:9000"     # Web UI
-      - "1514:1514/tcp" # Syslog TCP, delete those that you will not need, creates vulnerability
-      - "1514:1514/udp" # Syslog UDP
       - "12201:12201/tcp" # GELF TCP
       - "12201:12201/udp" # GELF UDP
     restart: unless-stopped
