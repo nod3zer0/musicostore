@@ -1,5 +1,4 @@
 using BusinessLayer.DTOs.Product;
-using BusinessLayer.Facades;
 using BusinessLayer.QueryObjects.Product;
 using BusinessLayer.Services.AuditLog;
 using BusinessLayer.Services.Image;
@@ -20,7 +19,8 @@ public class ProductServiceTests : IDisposable
 {
     private readonly MusicoStoreDBContext _context;
     private readonly Mock<ILogger<ProductService>> _loggerMock;
-    private readonly Mock<IProductFacade> _facadeMock;
+    private readonly Mock<IImageService> _imageService;
+    private readonly Mock<IAuditLogService> _auditLogService;
     private readonly ProductService _productService;
 
     public ProductServiceTests()
@@ -35,13 +35,15 @@ public class ProductServiceTests : IDisposable
 
         // Setup mocks
         _loggerMock = new Mock<ILogger<ProductService>>();
-        _facadeMock = new Mock<IProductFacade>();
+        _imageService = new Mock<IImageService>();
+        _auditLogService = new Mock<IAuditLogService>();
 
         // Create service with mocked dependencies
         _productService = new ProductService(
             _context,
             _loggerMock.Object,
-            _facadeMock.Object
+            _imageService.Object,
+            _auditLogService.Object
         );
 
         SeedTestData();
@@ -302,7 +304,7 @@ public class ProductServiceTests : IDisposable
     {
         // Arrange
         var imageUrl = "new-product.jpg";
-        _facadeMock
+        _imageService
             .Setup(x => x.SaveImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(imageUrl);
 
@@ -333,7 +335,7 @@ public class ProductServiceTests : IDisposable
         Assert.True(createdProduct.IsActive);
 
         // Verify image service was called
-        _facadeMock.Verify(
+        _imageService.Verify(
             x => x.SaveImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), ct),
             Times.Once);
     }
@@ -371,7 +373,7 @@ public class ProductServiceTests : IDisposable
         Assert.NotNull(updatedProduct.Updated);
 
         // Verify audit log was called
-        _facadeMock.Verify(
+        _auditLogService.Verify(
             x => x.LogAsync(It.IsAny<BusinessLayer.DTOs.AuditLog.AuditLogCreateDTO>(), ct),
             Times.Once);
     }
@@ -400,7 +402,7 @@ public class ProductServiceTests : IDisposable
         Assert.False(result);
 
         // Verify audit log was NOT called
-        _facadeMock.Verify(
+        _auditLogService.Verify(
             x => x.LogAsync(It.IsAny<BusinessLayer.DTOs.AuditLog.AuditLogCreateDTO>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
@@ -413,11 +415,11 @@ public class ProductServiceTests : IDisposable
         var oldImageUrl = "guitar.jpg";
         var newImageUrl = "new-guitar.jpg";
 
-        _facadeMock
+        _imageService
             .Setup(x => x.DeleteImageByUrlAsync(oldImageUrl, CancellationToken.None))
             .ReturnsAsync(true);
 
-        _facadeMock
+        _imageService
             .Setup(x => x.SaveImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(newImageUrl);
 
@@ -445,10 +447,10 @@ public class ProductServiceTests : IDisposable
         Assert.True(result);
 
         // Verify old image was deleted
-        _facadeMock.Verify(x => x.DeleteImageByUrlAsync(oldImageUrl, CancellationToken.None), Times.Once);
+        _imageService.Verify(x => x.DeleteImageByUrlAsync(oldImageUrl, CancellationToken.None), Times.Once);
 
         // Verify new image was saved
-        _facadeMock.Verify(
+        _imageService.Verify(
             x => x.SaveImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), ct),
             Times.Once);
     }
@@ -503,7 +505,7 @@ public class ProductServiceTests : IDisposable
     public async Task CreateAsync_PropagatesException_WhenImageSaveFails()
     {
         // Arrange
-        _facadeMock
+        _imageService
             .Setup(x => x.SaveImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new Exception("Image save failed"));
 

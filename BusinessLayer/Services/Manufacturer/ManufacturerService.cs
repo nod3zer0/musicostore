@@ -107,6 +107,8 @@ namespace BusinessLayer.Services.Manufacturer
                 var entity = ManufacturerMapper.FromCreateDto(dto);
                 _db.Manufacturers.Add(entity);
                 await _db.SaveChangesAsync(ct);
+                _cache.Remove(ManufacturerCacheKeys.AllManufacturers);
+                _cache.Remove(ManufacturerCacheKeys.ActiveManufacturers);
                 return entity.Id;
             }
             catch (Exception ex)
@@ -128,6 +130,7 @@ namespace BusinessLayer.Services.Manufacturer
 
             ManufacturerMapper.ApplyUpdate(entity, dto);
             await _db.SaveChangesAsync(ct);
+            InvalidateManufacturerCaches(id);
             return true;
         }
 
@@ -142,7 +145,15 @@ namespace BusinessLayer.Services.Manufacturer
             entity.IsActive = false;
             entity.Updated = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
+            InvalidateManufacturerCaches(id);
             return true;
+        }
+
+        private void InvalidateManufacturerCaches(int id)
+        {
+            _cache.Remove(ManufacturerCacheKeys.GetDetailKey(id));
+            _cache.Remove(ManufacturerCacheKeys.AllManufacturers);
+            _cache.Remove(ManufacturerCacheKeys.ActiveManufacturers);
         }
     }
 }
