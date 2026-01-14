@@ -1,4 +1,4 @@
-﻿@model BusinessLayer.DTOs.Product.ProductDetailDTO
+﻿@model MusicoStore.Web.Areas.Admin.ViewModels.ProductManagement.ProductDeleteViewModel
 
 @{
     ViewData["Title"] = "Delete Product";
@@ -28,7 +28,7 @@
             <dd class="col-sm-9">@Model.Stock</dd>
 
             <dt class="col-sm-3">Manufacturer</dt>
-            <dd class="col-sm-9">@Model.Manufacturer?.Name</dd>
+            <dd class="col-sm-9">@Model.ManufacturerName</dd>
 
             <dt class="col-sm-3">Status</dt>
             <dd class="col-sm-9">

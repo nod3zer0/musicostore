@@ -1,5 +1,5 @@
 ﻿@using Microsoft.AspNetCore.Mvc.Rendering
-@model BusinessLayer.DTOs.Product.ProductCreateDTO
+@model MusicoStore.Web.Areas.Admin.ViewModels.ProductManagement.ProductCreateViewModel
 
 @{
     ViewData["Title"] = "Create Product";
@@ -55,20 +55,24 @@
 
                     <div class="mb-3">
                         <label asp-for="ManufacturerId" class="form-label">Manufacturer</label>
-                        <select asp-for="ManufacturerId" class="form-select" asp-items="manufacturers"></select>
+                        <select asp-for="ManufacturerId" class="form-select" asp-items="Model.Manufacturers">
+                            <option value="0">-- select manufacturer --</option>
+                        </select>
                         <span asp-validation-for="ManufacturerId" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
                         <label asp-for="PrimaryCategoryId" class="form-label">Primary Category</label>
-                        <select asp-for="PrimaryCategoryId" class="form-select" asp-items="primaryCategories"></select>
+                        <select asp-for="PrimaryCategoryId" class="form-select" asp-items="Model.PrimaryCategories">
+                            <option value="0">-- select primary category --</option>
+                        </select>
                         <span asp-validation-for="PrimaryCategoryId" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label">Categories</label>
                         <div class="border rounded p-2" style="max-height: 220px; overflow:auto;">
-                            @foreach (var c in (ViewBag.Categories as List<SelectListItem> ?? new()))
+                            @foreach (var c in Model.Categories)
                             {
                                 <div class="form-check">
                                     <input class="form-check-input"
@@ -81,7 +85,7 @@
                                 </div>
                             }
                         </div>
-                        <div class="form-text">Primary category is added automaticaly.</div>
+                        <div class="form-text">Primary category is added automatically.</div>
                     </div>
 
                 </div>

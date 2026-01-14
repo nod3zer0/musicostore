@@ -1,4 +1,5 @@
-﻿using BusinessLayer.DTOs.Common;
+﻿using Bogus.DataSets;
+using BusinessLayer.DTOs.Common;
 using BusinessLayer.DTOs.Product;
 using BusinessLayer.QueryObjects.Product;
 using BusinessLayer.Services.Category;
@@ -6,7 +7,6 @@ using BusinessLayer.Services.Manufacturer;
 using BusinessLayer.Services.Products;
 using DataAccessLayer.Models;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using MusicoStore.Web.Constants;
 using MusicoStore.Web.Helpers;
 
@@ -62,7 +62,7 @@ namespace MusicoStore.Web.Controllers
 
             try
             {
-                var result = await _productService.GetAllAsyncPaginated(filter, ct, page, effectivePageSize);
+                var result = await _productService.GetAllPaginatedAsync(filter, ct, page, effectivePageSize);
 
                 await FilterDropdownHelper.FillProductFilterDropdownsAsync(_manufacturerService, _categoryService, filter, ViewBag, ct);
 

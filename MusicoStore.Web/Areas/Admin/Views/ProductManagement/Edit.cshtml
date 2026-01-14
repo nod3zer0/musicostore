@@ -1,22 +1,16 @@
 ﻿@using Microsoft.AspNetCore.Mvc.Rendering
 @using System.Text.Json
-@model BusinessLayer.DTOs.Product.ProductUpdateDTO
+@model MusicoStore.Web.Areas.Admin.ViewModels.ProductManagement.ProductEditViewModel
 
 @{
     ViewData["Title"] = "Edit Product";
-    var productId = ViewBag.ProductId as int?;
-    var imageUrl = ViewBag.ImageUrl as string;
-
-    var manufacturers = ViewBag.Manufacturers as List<SelectListItem> ?? new();
-    var primaryCategories = ViewBag.PrimaryCategories as List<SelectListItem> ?? new();
-    var categories = ViewBag.Categories as List<SelectListItem> ?? new();
 }
 
-<h2>Edit Product - #@productId</h2>
+<h2>Edit Product - #@Model.Id</h2>
 
 <div class="row">
     <div class="col-md-8">
-        <form asp-action="Edit" asp-route-id="@productId" method="post" enctype="multipart/form-data">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
             @Html.AntiForgeryToken()
 
             <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
@@ -58,32 +52,36 @@
                         </div>
                     </div>
 
-                    @if (!string.IsNullOrWhiteSpace(imageUrl))
+                    @if (!string.IsNullOrWhiteSpace(Model.CurrentImageUrl))
                     {
                         <div class="mb-3">
                             <label class="form-label">Current Image</label>
                             <div class="border rounded p-2">
-                                <img src="@imageUrl" alt="Current product image" class="img-fluid" style="max-height: 220px;" />
+                                <img src="@Model.CurrentImageUrl" alt="Current product image" class="img-fluid" style="max-height: 220px;" />
                             </div>
                         </div>
                     }
 
                     <div class="mb-3">
                         <label asp-for="ManufacturerId" class="form-label">Manufacturer</label>
-                        <select asp-for="ManufacturerId" class="form-select" asp-items="manufacturers"></select>
+                        <select asp-for="ManufacturerId" class="form-select" asp-items="Model.Manufacturers">
+                            <option value="0">-- select manufacturer --</option>
+                        </select>
                         <span asp-validation-for="ManufacturerId" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
                         <label asp-for="PrimaryCategoryId" class="form-label">Primary Category</label>
-                        <select asp-for="PrimaryCategoryId" class="form-select" asp-items="primaryCategories"></select>
+                        <select asp-for="PrimaryCategoryId" class="form-select" asp-items="Model.PrimaryCategories">
+                            <option value="0">-- select primary category --</option>
+                        </select>
                         <span asp-validation-for="PrimaryCategoryId" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label">Categories</label>
                         <div class="border rounded p-2" style="max-height: 220px; overflow:auto;">
-                            @foreach (var c in (ViewBag.Categories as List<SelectListItem> ?? new()))
+                            @foreach (var c in Model.Categories)
                             {
                                 <div class="form-check">
                                     <input class="form-check-input"
@@ -96,7 +94,7 @@
                                 </div>
                             }
                         </div>
-                        <div class="form-text">Primary category is added automaticaly.</div>
+                        <div class="form-text">Primary category is added automatically.</div>
                     </div>
 
                     <div class="mb-3 form-check">
@@ -109,7 +107,7 @@
 
             <div class="mb-3">
                 <button type="submit" class="btn btn-primary">Save Changes</button>
-                <a asp-action="Details" asp-route-id="@productId" class="btn btn-secondary">Cancel</a>
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Cancel</a>
             </div>
         </form>
     </div>

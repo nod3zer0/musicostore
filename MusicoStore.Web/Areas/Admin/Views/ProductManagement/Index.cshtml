@@ -41,7 +41,6 @@
         if (filter.ManufacturerId.HasValue)
             qs["ManufacturerId"] = filter.ManufacturerId.Value.ToString();
 
-        // booly vždy explicitně, ať se ti to neztrácí (a je to deterministické)
         qs["OnlyInStock"] = filter.OnlyInStock ? "true" : "false";
         qs["OnlyActive"] = filter.OnlyActive ? "true" : "false";
 
