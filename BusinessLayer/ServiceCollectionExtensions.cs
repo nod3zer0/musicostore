@@ -1,6 +1,8 @@
 ﻿using BusinessLayer.Services.Address;
 using BusinessLayer.Services.AuditLog;
 using BusinessLayer.Services.Category;
+using BusinessLayer.Services.CouponCode;
+using BusinessLayer.Services.GiftCard;
 using BusinessLayer.Services.Image;
 using BusinessLayer.Services.Manufacturer;
 using BusinessLayer.Services.Order;
@@ -26,6 +28,8 @@ namespace BusinessLayer
             services.AddScoped<IAddressService, AddressService>();
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<ISearchService, SearchService>();
+            services.AddScoped<ICouponCodeService, CouponCodeService>();
+            services.AddScoped<IGiftCardService, GiftCardService>();
 
             return services;
         }

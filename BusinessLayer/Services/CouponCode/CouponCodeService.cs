@@ -12,23 +12,11 @@ namespace BusinessLayer.Services.CouponCode
     {
         private readonly MusicoStoreDBContext _db;
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="CouponCodeService"/> class.
-        /// </summary>
-        /// <param name="db">The database context.</param>
-        /// <exception cref="ArgumentNullException">Thrown when db is null.</exception>
         public CouponCodeService(MusicoStoreDBContext db)
         {
             _db = db ?? throw new ArgumentNullException(nameof(db));
         }
 
-        /// <summary>
-        /// Validates a coupon code and returns validation results.
-        /// </summary>
-        /// <param name="code">The coupon code to validate.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>A validation result containing validity status and error messages if invalid.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when code is null or whitespace.</exception>
         public async Task<CouponValidationResultDto> ValidateCouponCodeAsync(string code, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(code))
@@ -62,14 +50,6 @@ namespace BusinessLayer.Services.CouponCode
             return CreateValidResult(couponCode);
         }
 
-        /// <summary>
-        /// Marks a coupon code as used for a specific order.
-        /// </summary>
-        /// <param name="couponCodeId">The ID of the coupon code to mark as used.</param>
-        /// <param name="orderId">The ID of the order where the coupon was used.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>True if the operation was successful, false if the coupon code was not found.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when the coupon code has already been used.</exception>
         public async Task<bool> MarkAsUsedAsync(int couponCodeId, int orderId, CancellationToken ct = default)
         {
             var couponCode = await _db.CouponCodes.FindAsync(new object[] { couponCodeId }, ct);
@@ -89,12 +69,6 @@ namespace BusinessLayer.Services.CouponCode
             return true;
         }
 
-        /// <summary>
-        /// Retrieves all coupon codes associated with a specific gift card.
-        /// </summary>
-        /// <param name="giftCardId">The gift card ID.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>A read-only list of coupon code DTOs.</returns>
         public async Task<IReadOnlyList<CouponCodeDto>> GetByGiftCardIdAsync(int giftCardId, CancellationToken ct = default)
         {
             var couponCodes = await _db.CouponCodes
@@ -105,12 +79,6 @@ namespace BusinessLayer.Services.CouponCode
             return couponCodes.Select(CouponCodeMapper.ToDto).ToList();
         }
 
-        /// <summary>
-        /// Retrieves a coupon code by its code string.
-        /// </summary>
-        /// <param name="code">The coupon code string.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>The coupon code DTO, or null if not found.</returns>
         public async Task<CouponCodeDto?> GetByCodeAsync(string code, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(code))
@@ -124,13 +92,6 @@ namespace BusinessLayer.Services.CouponCode
             return couponCode == null ? null : CouponCodeMapper.ToDto(couponCode);
         }
 
-        /// <summary>
-        /// Deactivates a specific coupon code.
-        /// </summary>
-        /// <param name="couponCodeId">The ID of the coupon code to deactivate.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>True if the operation was successful, false if the coupon code was not found.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when attempting to deactivate a used coupon code.</exception>
         public async Task<bool> DeactivateCouponCodeAsync(int couponCodeId, CancellationToken ct = default)
         {
             var couponCode = await _db.CouponCodes.FindAsync(new object[] { couponCodeId }, ct);
@@ -150,13 +111,6 @@ namespace BusinessLayer.Services.CouponCode
             return true;
         }
 
-        /// <summary>
-        /// Reactivates a specific coupon code.
-        /// </summary>
-        /// <param name="couponCodeId">The ID of the coupon code to reactivate.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>True if the operation was successful, false if the coupon code was not found.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when attempting to reactivate a used coupon code.</exception>
         public async Task<bool> ReactivateCouponCodeAsync(int couponCodeId, CancellationToken ct = default)
         {
             var couponCode = await _db.CouponCodes.FindAsync(new object[] { couponCodeId }, ct);
@@ -176,12 +130,6 @@ namespace BusinessLayer.Services.CouponCode
             return true;
         }
 
-        /// <summary>
-        /// Deactivates all unused, active coupon codes for a specific gift card.
-        /// </summary>
-        /// <param name="giftCardId">The gift card ID.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>The number of coupon codes that were deactivated.</returns>
         public async Task<int> DeactivateAllByGiftCardIdAsync(int giftCardId, CancellationToken ct = default)
         {
             var couponsToDeactivate = await GetUnusedActiveCouponsAsync(giftCardId, ct);
@@ -192,12 +140,6 @@ namespace BusinessLayer.Services.CouponCode
             return couponsToDeactivate.Count;
         }
 
-        /// <summary>
-        /// Reactivates all unused, inactive coupon codes for a specific gift card.
-        /// </summary>
-        /// <param name="giftCardId">The gift card ID.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>The number of coupon codes that were reactivated.</returns>
         public async Task<int> ReactivateAllByGiftCardIdAsync(int giftCardId, CancellationToken ct = default)
         {
             var couponsToReactivate = await GetUnusedInactiveCouponsAsync(giftCardId, ct);

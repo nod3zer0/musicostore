@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace DataAccessLayer.Models
@@ -11,14 +10,11 @@ namespace DataAccessLayer.Models
         /// <summary>
         /// Unique coupon code string (e.g., "SUMMER2025")
         /// </summary>
-        [Required]
-        [MaxLength(50)]
         public string Code { get; set; } = string.Empty;
 
         /// <summary>
         /// Foreign key to the gift card
         /// </summary>
-        [Required]
         public int GiftCardId { get; set; }
 
         /// <summary>
