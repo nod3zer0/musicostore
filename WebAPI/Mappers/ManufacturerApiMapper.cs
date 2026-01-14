@@ -44,13 +44,9 @@ namespace MusicoStore.Mappers
                 Country = dto.Country,
                 Website = dto.Website,
                 IsActive = dto.IsActive,
-                Products = dto.Products?.Select(p => new ProductBasicModel
-                {
-                    Id = p.Id,
-                    Name = p.Name,
-                    Price = p.Price,
-                    IsActive = p.IsActive
-                }).ToList() ?? new List<ProductBasicModel>()
+                Products = dto.Products != null
+                    ? ProductApiMapper.ToBasicModelList(dto.Products)
+                    : new List<ProductBasicModel>()
             };
         }
 

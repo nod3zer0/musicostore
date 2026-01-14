@@ -29,13 +29,7 @@ public static class OrderItemMapper
             Quantity = entity.Quantity,
             PriceAtPurchase = entity.PriceAtPurchase,
             ProductId = entity.ProductId,
-            Product = entity.Product != null ? new OrderItemProductInfo
-            {
-                Id = entity.Product.Id,
-                Name = entity.Product.Name,
-                Description = entity.Product.Description,
-                Price = entity.Product.Price
-            } : null,
+            Product = entity.Product != null ? ProductMapper.ToDto(entity.Product) : null,
             OrderId = entity.OrderId,
             Order = entity.Order != null ? new OrderItemOrderInfo
             {

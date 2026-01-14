@@ -1,4 +1,5 @@
 ﻿using Infrastructure.Models;
+using System.Linq;
 
 namespace Infrastructure.Repository
 {
@@ -6,6 +7,7 @@ namespace Infrastructure.Repository
     {
         private readonly string _parentPath;
         private readonly List<Image> _buffer = new();
+        private readonly List<Image> _bufferToDelete = new();
 
         public ImageRepository(string parentPath)
         {
@@ -19,46 +21,60 @@ namespace Infrastructure.Repository
 
         public void Delete(Image image)
         {
-            _buffer.Remove(image);
-            
-            // Delete the physical file if it exists
-            var filePath = Path.Combine(_parentPath, Path.GetFileName(image.FilePath));
-            if (File.Exists(filePath))
+            if (_buffer.Contains(image))
             {
-                File.Delete(filePath);
+                _buffer.Remove(image);
+                return;
             }
+            
+            _bufferToDelete.Add(image);
         }
 
-        public Image? GetById(int id)
+        public async Task<Image?> GetByIdAsync(int id, CancellationToken ct = default)
         {
-            return GetAll().FirstOrDefault(image => image.Id == id);
+            var all = await GetAllAsync(ct);
+            return all.FirstOrDefault(img => img.Id == id);
         }
 
-        public IEnumerable<Image> GetAll()
+        public async Task<IEnumerable<Image>> GetAllAsync(CancellationToken ct = default)
         {
-            var persistedImages = Directory.GetFiles(_parentPath)
-                .Select(filePath =>
-                {
-                    var data = File.ReadAllBytes(filePath);
-                    return new Image { Id = GetImageIdFromFilePath(filePath), Data = data, FilePath = filePath };
-                });
+            var persistedImages = await Task.WhenAll(
+                Directory.GetFiles(_parentPath)
+                    .Select(async filePath =>
+                    {
+                        var data = await File.ReadAllBytesAsync(filePath, ct);
+                        return new Image { Id = GetImageIdFromFilePath(filePath), Data = data, FilePath = filePath };
+                    })
+            );
 
             return persistedImages.Concat(_buffer);
         }
 
-        public void SaveChanges()
+        public async Task SaveChangesAsync(CancellationToken ct = default)
         {
             foreach (var image in _buffer)
             {
                 var filePath = Path.Combine(_parentPath, image.FilePath);
-                File.WriteAllBytes(filePath, image.Data);
+                await File.WriteAllBytesAsync(filePath, image.Data, ct);
             }
+
+            foreach (var image in _bufferToDelete)
+            {
+                var filePath = Path.Combine(_parentPath, Path.GetFileName(image.FilePath));
+                if (File.Exists(filePath))
+                {
+                    File.Delete(filePath);
+                }
+            }
+
             _buffer.Clear();
+            _bufferToDelete.Clear();
         }
 
         public void DiscardChanges()
         {
             _buffer.Clear();
+            _bufferToDelete.Clear();
         }
 
         private int GetImageIdFromFilePath(string filePath)

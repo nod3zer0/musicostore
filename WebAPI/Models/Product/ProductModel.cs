@@ -8,6 +8,7 @@
         public int Stock { get; set; }
         public string ImageUrl { get; set; } = string.Empty;
         public string ManufacturerName { get; set; } = string.Empty;
+        public string PrimaryCategoryName { get; set; } = string.Empty;
         public bool IsActive { get; set; }
     }
 }

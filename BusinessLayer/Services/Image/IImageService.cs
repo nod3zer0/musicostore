@@ -10,6 +10,6 @@ namespace BusinessLayer.Services.Image
     public interface IImageService
     {
         Task<string> SaveImageAsync(IFormFile? file, CancellationToken ct);
-        Task<bool> DeleteImageByUrlAsync(string? url);
+        Task<bool> DeleteImageByUrlAsync(string? url, CancellationToken ct);
     }
 }

@@ -17,6 +17,7 @@ namespace BusinessLayer.DTOs.Product
         public int Stock { get; set; }
         public string ImageUrl { get; set; } = string.Empty;
         public ManufacturerDTO? Manufacturer { get; set; }
+        public CategoryDTO? PrimaryCategory { get; set; }
         public List<CategoryDTO>? Categories { get; set; }
         public DateTime Created { get; set; }
         public DateTime? Updated { get; set; }

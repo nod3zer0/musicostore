@@ -25,6 +25,9 @@ public static class ProductMapper
             Manufacturer = product.Manufacturer != null
                 ? ManufacturerMapper.ToDto(product.Manufacturer)
                 : null,
+            PrimaryCategory = product.PrimaryCategory != null
+                ? CategoryMapper.ToDto(product.PrimaryCategory)
+                : null,
             Categories = product.ProductCategories?
                 .Where(pc => pc.IsActive && pc.Category != null)
                 .Select(pc => CategoryMapper.ToDto(pc.Category!))
@@ -52,6 +55,9 @@ public static class ProductMapper
             ImageUrl = product.ImageUrl,
             Manufacturer = product.Manufacturer != null
                 ? ManufacturerMapper.ToDto(product.Manufacturer)
+                : null,
+            PrimaryCategory = product.PrimaryCategory != null
+                ? CategoryMapper.ToDto(product.PrimaryCategory)
                 : null,
             Categories = product.ProductCategories?
                 .Where(pc => pc.IsActive && pc.Category != null)
@@ -83,6 +89,7 @@ public static class ProductMapper
             Stock = dto.Stock,
             ImageUrl = imageUrl ?? string.Empty,
             ManufacturerId = dto.ManufacturerId,
+            PrimaryCategoryId = dto.PrimaryCategoryId,
             Created = DateTime.UtcNow,
             IsActive = true
         };
@@ -110,6 +117,7 @@ public static class ProductMapper
         entity.Price = dto.Price;
         entity.Stock = dto.Stock;
         entity.ManufacturerId = dto.ManufacturerId;
+        entity.PrimaryCategoryId = dto.PrimaryCategoryId;
 
         if (!string.IsNullOrWhiteSpace(newImageUrl))
         {

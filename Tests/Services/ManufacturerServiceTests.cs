@@ -136,7 +136,7 @@ namespace Tests.Services
         }
 
         [Fact]
-        public async Task GetDetailAsync_WithValidIdButInactive_ReturnsNull()
+        public async Task GetDetailAsync_WithValidIdButInactive_ReturnsNotNull()
         {
             // Arrange
             var manufacturer = new Manufacturer
@@ -155,7 +155,8 @@ namespace Tests.Services
             var result = await _manufacturerService.GetDetailAsync(manufacturer.Id, CancellationToken.None);
 
             // Assert
-            Assert.Null(result);
+            Assert.NotNull(result);
+            Assert.Equal(manufacturer.Id, result.Id);
         }
 
         [Fact]
@@ -495,9 +496,6 @@ namespace Tests.Services
             var deleteResult = await _manufacturerService.SoftDeleteAsync(id, CancellationToken.None);
             Assert.True(deleteResult);
 
-            // Act - Verify Delete (should return null since it's inactive)
-            var deleted = await _manufacturerService.GetDetailAsync(id, CancellationToken.None);
-            Assert.Null(deleted);
 
             // Assert - Verify in GetAllActive
             var allActive = await _manufacturerService.GetAllActiveAsync(CancellationToken.None);

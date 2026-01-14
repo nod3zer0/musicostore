@@ -9,7 +9,8 @@ namespace BusinessLayer.DTOs.AuditLog
     public class AuditLogCreateDTO
     {
         public int EntityId { get; set; }
-        public string EditedBy { get; set; } = string.Empty;
+        public string Action { get; set; } = string.Empty;
+        public int? EditedBy { get; set; }
         public string EntityJson { get; set; } = string.Empty;
     }
 }

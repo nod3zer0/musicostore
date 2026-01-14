@@ -73,26 +73,9 @@ namespace MusicoStore.Controllers
             try
             {
                 var dto = AddressApiMapper.ToUpdateDto(model);
-                var resultId = await _addressService.UpdateAsync(id, dto, ct);
+                await _addressService.UpdateAsync(id, dto, ct);
 
-                if (resultId != id)
-                {
-                    // New address was created
-                    return Ok(new {
-                        message = "Address updated successfully",
-                        newAddressId = resultId,
-                        addressReplaced = true
-                    });
-                }
-                else
-                {
-                    // Existing address was updated
-                    return Ok(new {
-                        message = "Address updated successfully",
-                        addressId = resultId,
-                        addressReplaced = false
-                    });
-                }
+                return Ok(new { message = "Address updated successfully" });
             }
             catch (InvalidOperationException ex)
             {

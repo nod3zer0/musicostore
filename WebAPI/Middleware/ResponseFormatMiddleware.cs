@@ -1,6 +1,6 @@
 using System.Text;
-using System.Text.Json;
-using System.Xml.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace MusicoStore.Middleware
 {
@@ -116,25 +116,20 @@ namespace MusicoStore.Middleware
             {
                 var cleanJson = json.Trim();
 
-                // Parse JSON using System.Text.Json
-                using var doc = JsonDocument.Parse(cleanJson);
-                var root = new XElement("root");
+                // Parse the JSON to check if it's an array or object
+                var token = JToken.Parse(cleanJson);
 
-                if (doc.RootElement.ValueKind == JsonValueKind.Array)
+                // If it's an array, wrap it in an object for proper XML conversion
+                if (token is JArray)
                 {
-                    foreach (var item in doc.RootElement.EnumerateArray())
-                    {
-                        var itemElement = JsonElementToXElement(item, "item");
-                        root.Add(itemElement);
-                    }
-                }
-                else if (doc.RootElement.ValueKind == JsonValueKind.Object)
-                {
-                    var objElement = JsonElementToXElement(doc.RootElement, "root");
-                    return objElement.ToString();
+                    var wrapper = new JObject { ["items"] = token };
+                    var xmlDoc = JsonConvert.DeserializeXNode(wrapper.ToString(), "root");
+                    return xmlDoc?.ToString() ?? "<root />";
                 }
 
-                return root.ToString();
+                // For objects, convert directly
+                var doc = JsonConvert.DeserializeXNode(cleanJson, "root");
+                return doc?.ToString() ?? "<root />";
             }
             catch (JsonException ex)
             {
@@ -144,67 +139,6 @@ namespace MusicoStore.Middleware
             {
                 throw new InvalidOperationException($"Failed to convert JSON to XML: {ex.Message}", ex);
             }
-        }
-
-        private XElement JsonElementToXElement(JsonElement element, string name)
-        {
-            var xElement = new XElement(SanitizeElementName(name));
-
-            switch (element.ValueKind)
-            {
-                case JsonValueKind.Object:
-                    foreach (var prop in element.EnumerateObject())
-                    {
-                        var childElement = JsonElementToXElement(prop.Value, prop.Name);
-                        xElement.Add(childElement);
-                    }
-                    break;
-
-                case JsonValueKind.Array:
-                    foreach (var item in element.EnumerateArray())
-                    {
-                        var itemElement = JsonElementToXElement(item, "item");
-                        xElement.Add(itemElement);
-                    }
-                    break;
-
-                case JsonValueKind.String:
-                    xElement.Value = element.GetString() ?? string.Empty;
-                    break;
-
-                case JsonValueKind.Number:
-                    xElement.Value = element.GetRawText();
-                    break;
-
-                case JsonValueKind.True:
-                case JsonValueKind.False:
-                    xElement.Value = element.GetBoolean().ToString().ToLower();
-                    break;
-
-                case JsonValueKind.Null:
-                    xElement.Value = "null";
-                    break;
-
-                default:
-                    xElement.Value = element.GetRawText();
-                    break;
-            }
-
-            return xElement;
-        }
-
-        private string SanitizeElementName(string name)
-        {
-            // Remove or replace invalid XML element name characters
-            var sanitized = System.Text.RegularExpressions.Regex.Replace(name, @"[^a-zA-Z0-9_\-:]", "_");
-
-            // Ensure the element name doesn't start with a number or hyphen
-            if (sanitized.Length > 0 && (char.IsDigit(sanitized[0]) || sanitized[0] == '-'))
-            {
-                sanitized = "_" + sanitized;
-            }
-
-            return string.IsNullOrEmpty(sanitized) ? "item" : sanitized;
         }
     }
 }

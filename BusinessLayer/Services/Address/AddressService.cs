@@ -45,7 +45,21 @@ public class AddressService : IAddressService
     {
         if (dto == null) throw new ArgumentNullException(nameof(dto));
 
-        await using var transaction = await _db.Database.BeginTransactionAsync(ct);
+        // Validate required fields
+        if (string.IsNullOrWhiteSpace(dto.Street))
+            throw new ArgumentException("Street is required.", nameof(dto.Street));
+
+        if (string.IsNullOrWhiteSpace(dto.HouseNumber))
+            throw new ArgumentException("House number is required.", nameof(dto.HouseNumber));
+
+        if (string.IsNullOrWhiteSpace(dto.City))
+            throw new ArgumentException("City is required.", nameof(dto.City));
+
+        if (string.IsNullOrWhiteSpace(dto.State))
+            throw new ArgumentException("State/Region is required.", nameof(dto.State));
+
+        if (dto.PostCode <= 0)
+            throw new ArgumentException("Valid post code is required.", nameof(dto.PostCode));
 
         try
         {
@@ -77,15 +91,13 @@ public class AddressService : IAddressService
 
             _db.Addresses.Add(entity);
             await _db.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
 
-            _logger.LogInformation("Address {AddressId} created for user {UserId}, IsDefault: {IsDefault}", 
+            _logger.LogInformation("Address {AddressId} created for user {UserId}, IsDefault: {IsDefault}",
                 entity.Id, dto.UserId, entity.IsDefault);
             return entity.Id;
         }
         catch (Exception ex)
         {
-            await transaction.RollbackAsync(ct);
             _logger.LogError(ex, "Failed to create address for user {UserId}", dto.UserId);
             throw;
         }
@@ -93,7 +105,7 @@ public class AddressService : IAddressService
 
     public async Task<int> UpdateAsync(int id, AddressUpdateDTO dto, CancellationToken ct)
     {
-        if (dto == null) 
+        if (dto == null)
             throw new ArgumentNullException(nameof(dto));
 
         var address = await _db.Addresses
@@ -108,40 +120,18 @@ public class AddressService : IAddressService
 
         if (hasOrders)
         {
-            // Create new address instead of updating
-            _logger.LogInformation("Address {AddressId} has existing orders, creating new address", id);
-            
-            var newAddressDto = new AddressCreateDTO
-            {
-                Street = dto.Street,
-                HouseNumber = dto.HouseNumber,
-                City = dto.City,
-                PostCode = dto.PostCode,
-                State = dto.State,
-                UserId = address.UserId,
-                IsDefault = address.IsDefault // Preserve the default status when creating replacement
-            };
-
-            var newAddressId = await CreateAsync(newAddressDto, ct);
-
-            // If the old address was the default, make sure the new one becomes default
-            if (address.IsDefault && address.UserId.HasValue)
-            {
-                await SetDefaultAddressForUser(address.UserId.Value, newAddressId, ct);
-            }
-            
-            return newAddressId;
+            throw new InvalidOperationException(
+                "Cannot update address that is referenced by existing orders. " +
+                "Please create a new address instead.");
         }
-        else
-        {
-            // Safe to update in place
-            _logger.LogInformation("Address {AddressId} has no orders, updating in place", id);
-            
-            AddressMapper.ApplyUpdate(address, dto);
-            await _db.SaveChangesAsync(ct);
-            
-            return address.Id;
-        }
+
+        // Safe to update in place
+        _logger.LogInformation("Updating address {AddressId}", id);
+
+        AddressMapper.ApplyUpdate(address, dto);
+        await _db.SaveChangesAsync(ct);
+
+        return address.Id;
     }
 
     public async Task<bool> SoftDeleteAsync(int id, CancellationToken ct)
@@ -194,8 +184,6 @@ public class AddressService : IAddressService
 
     public async Task<bool> SetDefaultAddressAsync(int userId, int addressId, CancellationToken ct)
     {
-        await using var transaction = await _db.Database.BeginTransactionAsync(ct);
-
         try
         {
             // Verify the address exists and belongs to the user
@@ -216,14 +204,12 @@ public class AddressService : IAddressService
             address.Updated = DateTime.UtcNow;
 
             await _db.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
 
             _logger.LogInformation("Address {AddressId} set as default for user {UserId}", addressId, userId);
             return true;
         }
         catch (Exception ex)
         {
-            await transaction.RollbackAsync(ct);
             _logger.LogError(ex, "Failed to set default address {AddressId} for user {UserId}", addressId, userId);
             throw;
         }
@@ -243,21 +229,6 @@ public class AddressService : IAddressService
 
         if (defaultAddresses.Any())
         {
-            await _db.SaveChangesAsync(ct);
-        }
-    }
-
-    private async Task SetDefaultAddressForUser(int userId, int addressId, CancellationToken ct)
-    {
-        await UnsetDefaultAddressesForUser(userId, ct);
-
-        var address = await _db.Addresses
-            .FirstOrDefaultAsync(a => a.Id == addressId && a.UserId == userId && a.IsActive, ct);
-
-        if (address != null)
-        {
-            address.IsDefault = true;
-            address.Updated = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
         }
     }

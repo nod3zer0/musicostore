@@ -66,6 +66,33 @@ namespace BusinessLayer.Services.User
             }
         }
 
+        public async Task<int> CreateAnonymousUserAsync(string email, CancellationToken ct)
+        {
+            try
+            {
+                var anonymousUser = new DataAccessLayer.Models.User
+                {
+                    Email = email,
+                    UserName = $"guest_{Guid.NewGuid():N}",
+                    NormalizedEmail = email.ToUpperInvariant(),
+                    NormalizedUserName = $"GUEST_{Guid.NewGuid():N}",
+                    EmailConfirmed = false,
+                    IsActive = true, // Must be active to pass validation in OrderService and AddressService
+                    Created = DateTime.UtcNow,
+                    Updated = DateTime.UtcNow
+                };
+
+                _db.Users.Add(anonymousUser);
+                await _db.SaveChangesAsync(ct);
+                return anonymousUser.Id;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to create anonymous user with email {Email}", email);
+                throw;
+            }
+        }
+
         public async Task<bool> UpdateAsync(int id, UserUpdateDto dto, bool allowInactive, CancellationToken ct)
         {
             var entity = await _db.Users

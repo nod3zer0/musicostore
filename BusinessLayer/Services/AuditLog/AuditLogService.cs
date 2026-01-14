@@ -4,11 +4,6 @@ using BusinessLayer.QueryObjects.AuditLog;
 using DataAccessLayer.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace BusinessLayer.Services.AuditLog
 {
@@ -48,8 +43,18 @@ namespace BusinessLayer.Services.AuditLog
             var query = AuditLogQueryBuilder.BuildQuery(_db.AuditLogs, filter);
 
             var logs = await query
-                .OrderByDescending(x => x.EditedAt)
-                .Select(x => AuditLogMapper.ToDto(x))
+                .GroupJoin(
+                    _db.Users,
+                    a => a.EditedBy,
+                    u => u.Id,
+                    (a, users) => new { Audit = a, Users = users }
+                )
+                .SelectMany(
+                    x => x.Users.DefaultIfEmpty(),
+                    (x, user) => new { x.Audit, User = user }
+                )
+                .OrderByDescending(x => x.Audit.EditedAt)
+                .Select(x => AuditLogMapper.ToDto(x.Audit, x.User))
                 .ToListAsync(ct);
 
             return logs;
@@ -57,24 +62,32 @@ namespace BusinessLayer.Services.AuditLog
 
         public async Task<AuditLogOverviewDTO?> GetOverviewAsync(int entityId, CancellationToken ct)
         {
-            var entries = await _db.AuditLogs
+            var latest = await _db.AuditLogs
                 .Where(x => x.EntityId == entityId)
                 .OrderByDescending(x => x.EditedAt)
-                .ToListAsync(ct);
+                .Select(x => new { x.EntityId, x.EditedAt, x.EditedBy, x.EntityJson, x.Action })
+                .FirstOrDefaultAsync(ct);
 
-            if (entries.Count == 0)
+            if (latest == null)
             {
                 return null;
             }
 
-            var latest = entries.First();
+            var editCount = await _db.AuditLogs.CountAsync(x => x.EntityId == entityId, ct);
+
+            DataAccessLayer.Models.User? user = null;
+            if (latest.EditedBy.HasValue)
+            {
+                user = await _db.Users.FirstOrDefaultAsync(u => u.Id == latest.EditedBy.Value, ct);
+            }
 
             return AuditLogMapper.ToOverviewDto(
                 entityId: entityId,
-                lastEditedBy: latest.EditedBy,
                 lastEditedAt: latest.EditedAt,
-                editCount: entries.Count,
-                lastSnapshotJson: latest.EntityJson
+                editCount: editCount,
+                lastSnapshotJson: latest.EntityJson,
+                lastAction: latest.Action,
+                lastEditor: user
             );
         }
     }

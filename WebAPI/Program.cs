@@ -1,16 +1,10 @@
-using BusinessLayer.Services.Address;
-using BusinessLayer.Services.AuditLog;
-using BusinessLayer.Services.Category;
-using BusinessLayer.Services.Image;
-using BusinessLayer.Services.Manufacturer;
-using BusinessLayer.Services.Order;
-using BusinessLayer.Services.OrderItem;
-using BusinessLayer.Services.Products;
-using BusinessLayer.Services.User;
+using BusinessLayer;
 using DataAccessLayer.Data;
+using DataAccessLayer.Models;
 using DataAccessLayer.Seeding;
 using Gelf.Extensions.Logging;
 using Infrastructure;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
@@ -41,6 +35,17 @@ builder.Logging.AddGelf(options =>
 
 builder.Services.AddControllers();
 
+// Add CORS to allow requests from the MVC frontend
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -49,7 +54,7 @@ builder.Services.AddSwaggerGen(c =>
     // Configure Swagger to accept a static token
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
-        Description = "Enter the API key as follows: \'Bearer REDACTED_DEV_TOKEN\'",
+        Description = "Enter the API key as follows: \'Bearer REDACTED_DEV_TOKEN\', this can be changed in appsetting",
         Name = "Authorization",
         In = ParameterLocation.Header,
         Type = SecuritySchemeType.ApiKey,
@@ -97,6 +102,25 @@ builder.Services.AddDbContextFactory<MusicoStoreDBContext>(options =>
 
 });
 
+builder.Services
+    .AddIdentityCore<User>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+
+        options.Password.RequiredLength = 6;
+        options.Password.RequireDigit = true;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireLowercase = false;
+    })
+    .AddRoles<IdentityRole<int>>()
+    .AddEntityFrameworkStores<MusicoStoreDBContext>()
+    .AddSignInManager()
+    .AddDefaultTokenProviders();
+
+builder.Services.AddAuthentication();
+builder.Services.AddAuthorization();
+
 // change application setting ImagesFolderPath or set environment variable ImagesFolderPath
 var imagesFolderPath = builder.Configuration["ImagesFolderPath"] ?? "./Blobs/Images";
 
@@ -113,18 +137,12 @@ builder.Services.AddScoped<IUnitOfWork>(provider =>
 
 Directory.CreateDirectory(imagesFolderPath);
 
-// ********************************************
-// Service registrations
-builder.Services.AddScoped<IProductService, ProductService>();
-builder.Services.AddScoped<IImageService, ImageService>();
-builder.Services.AddScoped<IManufacturerService, ManufacturerService>();
-builder.Services.AddScoped<ICategoryService, CategoryService>();
-builder.Services.AddScoped<IAuditLogService, AuditLogService>();
-builder.Services.AddScoped<IOrderService, OrderService>();
-builder.Services.AddScoped<IOrderItemService, OrderItemService>();
-builder.Services.AddScoped<IAddressService, AddressService>();
-builder.Services.AddScoped<IUserService, UserService>();
+// Memory Cache
+builder.Services.AddMemoryCache();
 
+
+// Service registrations
+builder.Services.AddBusinessServices();
 
 
 var app = builder.Build();
@@ -134,13 +152,7 @@ if (builder.Configuration.GetValue("ApplyMigrationsOnStartup", false))
 {
     using (var scope = app.Services.CreateScope())
     {
-        var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<MusicoStoreDBContext>>();
-        await using var db = await factory.CreateDbContextAsync();
-
-        await db.Database.MigrateAsync();
-
-        // Seed data using Bogus
-        await DatabaseSeeder.SeedAsync(db);
+        await DbInitializer.InitializeAsync(scope.ServiceProvider);
     }
 }
 
@@ -167,12 +179,16 @@ app.UseStaticFiles(new StaticFileOptions
     ContentTypeProvider = provider
 });
 
-app.UseMiddleware<RequestLoggingMiddleware>();
+// Enable CORS
+app.UseCors();
+
+app.UseMiddleware<Infrastructure.Middleware.RequestLoggingMiddleware>();
 app.UseMiddleware<ResponseFormatMiddleware>();
 app.UseMiddleware<TokenAuthenticationMiddleware>();
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

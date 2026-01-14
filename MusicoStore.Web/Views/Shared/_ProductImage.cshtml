@@ -1,0 +1,20 @@
+@* Product Image Partial - Displays product image or placeholder
+   Parameters: imageUrl (string), productName (string), height (int, default 200), cssClass (string, optional) *@
+
+@{
+    var imageUrl = ViewData["imageUrl"] as string;
+    var productName = ViewData["productName"] as string ?? "Product";
+    var height = ViewData["height"] as int? ?? 200;
+    var cssClass = ViewData["cssClass"] as string ?? "card-img-top";
+}
+
+@if (!string.IsNullOrEmpty(imageUrl))
+{
+    <img src="@imageUrl" class="@cssClass" alt="@productName" style="height: @(height)px; object-fit: cover;">
+}
+else
+{
+    <div class="@cssClass bg-light d-flex align-items-center justify-content-center" style="height: @(height)px;">
+        <span class="text-muted">No Image</span>
+    </div>
+}

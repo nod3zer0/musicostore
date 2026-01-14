@@ -21,6 +21,9 @@ namespace MusicoStore.Models.Product
         [Required]
         public int ManufacturerId { get; set; }
 
+        [Required(ErrorMessage = "Primary category is required")]
+        public int PrimaryCategoryId { get; set; }
+
         public List<int> CategoryIds { get; set; } = new();
 
         public bool IsActive { get; set; } = true;

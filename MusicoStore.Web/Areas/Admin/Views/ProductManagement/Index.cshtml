@@ -1,0 +1,308 @@
+﻿@using BusinessLayer.DTOs.Common
+@using BusinessLayer.DTOs.Product
+@using BusinessLayer.QueryObjects.Product
+@using Microsoft.AspNetCore.Mvc.Rendering
+@using Microsoft.AspNetCore.WebUtilities
+@using System.Globalization
+@model PaginatedResultDTO<ProductDTO>
+
+@{
+    ViewData["Title"] = "Product Management";
+
+    var filter = ViewBag.Filter as ProductFilterDTO ?? new ProductFilterDTO();
+    var manufacturers = ViewBag.Manufacturers as List<SelectListItem> ?? new();
+    var categories = ViewBag.Categories as List<SelectListItem> ?? new();
+
+    var start = Model.TotalCount == 0 ? 0 : ((Model.Page - 1) * Model.PageSize) + 1;
+    var end = Math.Min(Model.Page * Model.PageSize, Model.TotalCount);
+
+    string BuildIndexUrl(int targetPage)
+    {
+        var baseUrl = Url.Action("Index") ?? "";
+
+        var qs = new Dictionary<string, string?>()
+        {
+            ["page"] = targetPage.ToString(),
+            ["pageSize"] = Model.PageSize.ToString()
+        };
+
+        if (!string.IsNullOrWhiteSpace(filter.Name))
+            qs["Name"] = filter.Name;
+
+        if (!string.IsNullOrWhiteSpace(filter.Description))
+            qs["Description"] = filter.Description;
+
+        if (filter.MinPrice.HasValue)
+            qs["MinPrice"] = filter.MinPrice.Value.ToString(CultureInfo.InvariantCulture);
+
+        if (filter.MaxPrice.HasValue)
+            qs["MaxPrice"] = filter.MaxPrice.Value.ToString(CultureInfo.InvariantCulture);
+
+        if (filter.ManufacturerId.HasValue)
+            qs["ManufacturerId"] = filter.ManufacturerId.Value.ToString();
+
+        // booly vždy explicitně, ať se ti to neztrácí (a je to deterministické)
+        qs["OnlyInStock"] = filter.OnlyInStock ? "true" : "false";
+        qs["OnlyActive"] = filter.OnlyActive ? "true" : "false";
+
+        var url = QueryHelpers.AddQueryString(baseUrl, qs!);
+
+        if (filter.CategoryIds != null && filter.CategoryIds.Any())
+        {
+            foreach (var categoryId in filter.CategoryIds)
+            {
+                url = QueryHelpers.AddQueryString(
+                    url,
+                    "CategoryIds",
+                    categoryId.ToString()
+                );
+            }
+        }
+
+        return url;
+    }
+}
+
+<h2>Product Management</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="mb-3 d-flex gap-2">
+    <a asp-action="Create" class="btn btn-success">Create New Product</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">Filter</div>
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-3">
+
+            <div class="col-md-3">
+                <label class="form-label" for="Name">Name</label>
+                <input class="form-control" id="Name" name="Name" value="@(filter.Name ?? "")" />
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label" for="Description">Description</label>
+                <input class="form-control" id="Description" name="Description" value="@(filter.Description ?? "")" />
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label" for="MinPrice">Min Price</label>
+                <input class="form-control" id="MinPrice" name="MinPrice" value="@(filter.MinPrice?.ToString(CultureInfo.InvariantCulture) ?? "")" />
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label" for="MaxPrice">Max Price</label>
+                <input class="form-control" id="MaxPrice" name="MaxPrice" value="@(filter.MaxPrice?.ToString(CultureInfo.InvariantCulture) ?? "")" />
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label" for="ManufacturerId">Manufacturer</label>
+                <select class="form-select" id="ManufacturerId" name="ManufacturerId">
+                    <option value="">-- any --</option>
+                    @foreach (var m in manufacturers)
+                    {
+                        <option value="@m.Value" selected="@(m.Selected ? "selected" : null)">@m.Text</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label" for="CategoryIds">Categories</label>
+                <select class="form-select" id="CategoryIds" name="CategoryIds" multiple size="6">
+                    @foreach (var c in categories)
+                    {
+                        <option value="@c.Value" selected="@(c.Selected ? "selected" : null)">@c.Text</option>
+                    }
+                </select>
+                <div class="form-text">Hold Ctrl/⌘ for multi-select.</div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="form-check mt-4">
+                    <input class="form-check-input" type="checkbox" id="OnlyInStock" name="OnlyInStock" value="true" @(filter.OnlyInStock ? "checked" : "") />
+                    <label class="form-check-label" for="OnlyInStock">Only In Stock</label>
+                </div>
+
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="OnlyActive" name="OnlyActive" value="true" @(filter.OnlyActive ? "checked" : "") />
+                    <label class="form-check-label" for="OnlyActive">Only Active</label>
+                </div>
+            </div>
+
+            <div class="col-md-3 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+            </div>
+
+            <!-- reset page -->
+            <input type="hidden" name="page" value="1" />
+            <input type="hidden" name="pageSize" value="@Model.PageSize" />
+        </form>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="text-muted">
+        @if (Model.TotalCount > 0)
+        {
+            <span>Showing @start–@end of @Model.TotalCount</span>
+        }
+        else
+        {
+            <span>No results</span>
+        }
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle">
+        <thead>
+            <tr>
+                <th style="width:70px;">ID</th>
+                <th style="width:70px;">Image</th>
+                <th>Name</th>
+                <th style="width:180px;">Manufacturer</th>
+                <th style="width:180px;">Primary Category</th>
+                <th style="width:110px;">Price</th>
+                <th style="width:90px;">Stock</th>
+                <th style="width:90px;">Status</th>
+                <th style="width:1%;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Items != null && Model.Items.Any())
+            {
+                foreach (var p in Model.Items)
+                {
+                    <tr class="@(!p.IsActive ? "table-secondary" : "")">
+                        <td>@p.Id</td>
+
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(p.ImageUrl))
+                            {
+                                <img src="@p.ImageUrl" alt="img" class="img-thumbnail" style="max-height:48px; max-width:48px;" />
+                            }
+                        </td>
+
+                        <td>
+                            <div class="fw-semibold">@p.Name</div>
+                            <div class="text-muted small">
+                                Created: @p.Created.ToString("yyyy-MM-dd")
+                                @if (p.Updated.HasValue)
+                                {
+                                    <span> | Updated: @p.Updated.Value.ToString("yyyy-MM-dd")</span>
+                                }
+                            </div>
+                            @if (p.Categories != null && p.Categories.Any())
+                            {
+                                <div class="mt-1">
+                                    @foreach (var c in p.Categories.Take(4))
+                                    {
+                                        <span class="badge bg-light text-dark border me-1">@c.Name</span>
+                                    }
+                                    @if (p.Categories.Count > 4)
+                                    {
+                                        <span class="text-muted small">+@(p.Categories.Count - 4) more</span>
+                                    }
+                                </div>
+                            }
+                        </td>
+
+                        <td>
+                            @if (p.Manufacturer != null)
+                            {
+                                <span>@p.Manufacturer.Name</span>
+                                @if (!p.Manufacturer.IsActive)
+                                {
+                                    <span class="text-muted small">(inactive)</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">N/A</span>
+                            }
+                        </td>
+
+                        <td>
+                            @if (p.PrimaryCategory != null)
+                            {
+                                <span>@p.PrimaryCategory.Name</span>
+                                @if (!p.PrimaryCategory.IsActive)
+                                {
+                                    <span class="text-muted small">(inactive)</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">N/A</span>
+                            }
+                        </td>
+
+                        <td>@p.Price.ToString("0.00")</td>
+                        <td>@p.Stock</td>
+
+                        <td>
+                            @if (p.IsActive)
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Inactive</span>
+                            }
+                        </td>
+
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-info">Details</a>
+                            <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-primary">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@p.Id" class="btn btn-sm btn-danger">Delete</a>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="9" class="text-center text-muted">No products found</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Products pagination">
+        <ul class="pagination">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                <a class="page-link" href="@BuildIndexUrl(Model.Page - 1)">Prev</a>
+            </li>
+
+            @for (int p = 1; p <= Model.TotalPages; p++)
+            {
+                <li class="page-item @(p == Model.Page ? "active" : "")">
+                    <a class="page-link" href="@BuildIndexUrl(p)">@p</a>
+                </li>
+            }
+
+            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" href="@BuildIndexUrl(Model.Page + 1)">Next</a>
+            </li>
+        </ul>
+    </nav>
+}

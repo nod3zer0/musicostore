@@ -24,6 +24,22 @@ namespace DataAccessLayer.Models
 
         [ForeignKey(nameof(AddressId))] public virtual Address? Address { get; set; }
 
+        /// <summary>
+        /// Foreign key to the applied coupon code (nullable)
+        /// </summary>
+        public int? AppliedCouponCodeId { get; set; }
+
+        /// <summary>
+        /// Navigation property to the applied coupon code
+        /// </summary>
+        public virtual CouponCode? AppliedCouponCode { get; set; }
+
+        /// <summary>
+        /// Discount amount applied from gift card
+        /// </summary>
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal DiscountAmount { get; set; } = 0;
+
         // Navigation property for OrderItems
         public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
 

@@ -1,4 +1,5 @@
 using BusinessLayer.DTOs.Product;
+using BusinessLayer.Facades;
 using BusinessLayer.QueryObjects.Product;
 using BusinessLayer.Services.AuditLog;
 using BusinessLayer.Services.Image;
@@ -19,8 +20,7 @@ public class ProductServiceTests : IDisposable
 {
     private readonly MusicoStoreDBContext _context;
     private readonly Mock<ILogger<ProductService>> _loggerMock;
-    private readonly Mock<IImageService> _imageServiceMock;
-    private readonly Mock<IAuditLogService> _auditLogServiceMock;
+    private readonly Mock<IProductFacade> _facadeMock;
     private readonly ProductService _productService;
 
     public ProductServiceTests()
@@ -35,15 +35,13 @@ public class ProductServiceTests : IDisposable
 
         // Setup mocks
         _loggerMock = new Mock<ILogger<ProductService>>();
-        _imageServiceMock = new Mock<IImageService>();
-        _auditLogServiceMock = new Mock<IAuditLogService>();
+        _facadeMock = new Mock<IProductFacade>();
 
         // Create service with mocked dependencies
         _productService = new ProductService(
             _context,
             _loggerMock.Object,
-            _imageServiceMock.Object,
-            _auditLogServiceMock.Object
+            _facadeMock.Object
         );
 
         SeedTestData();
@@ -73,6 +71,37 @@ public class ProductServiceTests : IDisposable
 
         _context.Manufacturers.AddRange(manufacturer1, manufacturer2);
 
+        // Add categories for primary category support
+        var categories = new[]
+        {
+            new Category
+            {
+                Id = 1,
+                Name = "Guitars",
+                Description = "String instruments",
+                Created = DateTime.UtcNow,
+                IsActive = true
+            },
+            new Category
+            {
+                Id = 2,
+                Name = "Electric",
+                Description = "Electric instruments",
+                Created = DateTime.UtcNow,
+                IsActive = true
+            },
+            new Category
+            {
+                Id = 3,
+                Name = "Acoustic",
+                Description = "Acoustic instruments",
+                Created = DateTime.UtcNow,
+                IsActive = true
+            }
+        };
+
+        _context.Categories.AddRange(categories);
+
         var products = new[]
         {
             new Product
@@ -83,6 +112,7 @@ public class ProductServiceTests : IDisposable
                 Price = 1200.00m,
                 Stock = 10,
                 ManufacturerId = 1,
+                PrimaryCategoryId = 2,
                 ImageUrl = "guitar.jpg",
                 Created = DateTime.UtcNow,
                 IsActive = true
@@ -95,6 +125,7 @@ public class ProductServiceTests : IDisposable
                 Price = 800.00m,
                 Stock = 5,
                 ManufacturerId = 2,
+                PrimaryCategoryId = 2,
                 ImageUrl = "bass.jpg",
                 Created = DateTime.UtcNow,
                 IsActive = true
@@ -107,6 +138,7 @@ public class ProductServiceTests : IDisposable
                 Price = 500.00m,
                 Stock = 0,
                 ManufacturerId = 1,
+                PrimaryCategoryId = 3,
                 ImageUrl = "acoustic.jpg",
                 Created = DateTime.UtcNow,
                 IsActive = true
@@ -119,6 +151,7 @@ public class ProductServiceTests : IDisposable
                 Price = 100.00m,
                 Stock = 20,
                 ManufacturerId = 1,
+                PrimaryCategoryId = 1,
                 ImageUrl = "inactive.jpg",
                 Created = DateTime.UtcNow,
                 IsActive = false
@@ -126,6 +159,20 @@ public class ProductServiceTests : IDisposable
         };
 
         _context.Products.AddRange(products);
+
+        // Add ProductCategories to link products with categories
+        var productCategories = new[]
+        {
+            new ProductCategory { Id = 1, ProductID = 1, CategoryID = 2, Created = DateTime.UtcNow, IsActive = true }, // Electric Guitar -> Electric
+            new ProductCategory { Id = 2, ProductID = 1, CategoryID = 1, Created = DateTime.UtcNow, IsActive = true }, // Electric Guitar -> Guitars
+            new ProductCategory { Id = 3, ProductID = 2, CategoryID = 2, Created = DateTime.UtcNow, IsActive = true }, // Bass Guitar -> Electric
+            new ProductCategory { Id = 4, ProductID = 2, CategoryID = 1, Created = DateTime.UtcNow, IsActive = true }, // Bass Guitar -> Guitars
+            new ProductCategory { Id = 5, ProductID = 3, CategoryID = 3, Created = DateTime.UtcNow, IsActive = true }, // Acoustic Guitar -> Acoustic
+            new ProductCategory { Id = 6, ProductID = 3, CategoryID = 1, Created = DateTime.UtcNow, IsActive = true }, // Acoustic Guitar -> Guitars
+            new ProductCategory { Id = 7, ProductID = 4, CategoryID = 1, Created = DateTime.UtcNow, IsActive = true }  // Inactive Product -> Guitars
+        };
+
+        _context.ProductCategories.AddRange(productCategories);
         _context.SaveChanges();
     }
 
@@ -236,7 +283,7 @@ public class ProductServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetDetailAsync_WithInactiveProduct_ReturnsNull()
+    public async Task GetDetailAsync_WithInactiveProduct_ReturnsProduct()
     {
         // Arrange
         var inactiveProductId = 4;
@@ -246,7 +293,8 @@ public class ProductServiceTests : IDisposable
         var result = await _productService.GetDetailAsync(inactiveProductId, ct);
 
         // Assert
-        Assert.Null(result);
+        Assert.NotNull(result);
+        Assert.Equal(inactiveProductId, result.Id);
     }
 
     [Fact]
@@ -254,7 +302,7 @@ public class ProductServiceTests : IDisposable
     {
         // Arrange
         var imageUrl = "new-product.jpg";
-        _imageServiceMock
+        _facadeMock
             .Setup(x => x.SaveImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(imageUrl);
 
@@ -265,6 +313,8 @@ public class ProductServiceTests : IDisposable
             Price = 300m,
             Stock = 15,
             ManufacturerId = 1,
+            PrimaryCategoryId = 1,
+            CategoryIds = new List<int> { 1, 2 },
             Image = null
         };
         var ct = CancellationToken.None;
@@ -279,10 +329,11 @@ public class ProductServiceTests : IDisposable
         Assert.Equal("New Product", createdProduct.Name);
         Assert.Equal(300m, createdProduct.Price);
         Assert.Equal(15, createdProduct.Stock);
+        Assert.Equal(1, createdProduct.PrimaryCategoryId);
         Assert.True(createdProduct.IsActive);
 
         // Verify image service was called
-        _imageServiceMock.Verify(
+        _facadeMock.Verify(
             x => x.SaveImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), ct),
             Times.Once);
     }
@@ -299,6 +350,8 @@ public class ProductServiceTests : IDisposable
             Price = 1300m,
             Stock = 12,
             ManufacturerId = 2,
+            PrimaryCategoryId = 2,
+            CategoryIds = new List<int> { 1, 2 },
             Image = null
         };
         var ct = CancellationToken.None;
@@ -314,10 +367,11 @@ public class ProductServiceTests : IDisposable
         Assert.Equal(1300m, updatedProduct.Price);
         Assert.Equal(12, updatedProduct.Stock);
         Assert.Equal(2, updatedProduct.ManufacturerId);
+        Assert.Equal(2, updatedProduct.PrimaryCategoryId);
         Assert.NotNull(updatedProduct.Updated);
 
         // Verify audit log was called
-        _auditLogServiceMock.Verify(
+        _facadeMock.Verify(
             x => x.LogAsync(It.IsAny<BusinessLayer.DTOs.AuditLog.AuditLogCreateDTO>(), ct),
             Times.Once);
     }
@@ -333,7 +387,9 @@ public class ProductServiceTests : IDisposable
             Description = "Test",
             Price = 100m,
             Stock = 1,
-            ManufacturerId = 1
+            ManufacturerId = 1,
+            PrimaryCategoryId = 1,
+            CategoryIds = new List<int> { 1 }
         };
         var ct = CancellationToken.None;
 
@@ -344,7 +400,7 @@ public class ProductServiceTests : IDisposable
         Assert.False(result);
 
         // Verify audit log was NOT called
-        _auditLogServiceMock.Verify(
+        _facadeMock.Verify(
             x => x.LogAsync(It.IsAny<BusinessLayer.DTOs.AuditLog.AuditLogCreateDTO>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
@@ -357,11 +413,11 @@ public class ProductServiceTests : IDisposable
         var oldImageUrl = "guitar.jpg";
         var newImageUrl = "new-guitar.jpg";
 
-        _imageServiceMock
-            .Setup(x => x.DeleteImageByUrlAsync(oldImageUrl))
+        _facadeMock
+            .Setup(x => x.DeleteImageByUrlAsync(oldImageUrl, CancellationToken.None))
             .ReturnsAsync(true);
 
-        _imageServiceMock
+        _facadeMock
             .Setup(x => x.SaveImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(newImageUrl);
 
@@ -376,6 +432,8 @@ public class ProductServiceTests : IDisposable
             Price = 1200m,
             Stock = 10,
             ManufacturerId = 1,
+            PrimaryCategoryId = 2, // Electric
+            CategoryIds = new List<int> { 1, 2 }, // Guitars and Electric
             Image = mockFile.Object
         };
         var ct = CancellationToken.None;
@@ -387,10 +445,10 @@ public class ProductServiceTests : IDisposable
         Assert.True(result);
 
         // Verify old image was deleted
-        _imageServiceMock.Verify(x => x.DeleteImageByUrlAsync(oldImageUrl), Times.Once);
+        _facadeMock.Verify(x => x.DeleteImageByUrlAsync(oldImageUrl, CancellationToken.None), Times.Once);
 
         // Verify new image was saved
-        _imageServiceMock.Verify(
+        _facadeMock.Verify(
             x => x.SaveImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), ct),
             Times.Once);
     }
@@ -445,7 +503,7 @@ public class ProductServiceTests : IDisposable
     public async Task CreateAsync_PropagatesException_WhenImageSaveFails()
     {
         // Arrange
-        _imageServiceMock
+        _facadeMock
             .Setup(x => x.SaveImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new Exception("Image save failed"));
 
@@ -456,6 +514,8 @@ public class ProductServiceTests : IDisposable
             Price = 100m,
             Stock = 5,
             ManufacturerId = 1,
+            PrimaryCategoryId = 1, // Guitars
+            CategoryIds = new List<int> { 1 }, // Guitars
             Image = null
         };
         var ct = CancellationToken.None;

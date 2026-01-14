@@ -115,15 +115,20 @@ public class OrderService : IOrderService
                 return product.Price * item.Quantity;
             });
 
+            // Apply discount to the final total
+            decimal finalTotal = Math.Max(0, totalAmount - dto.DiscountAmount);
+
             // Create order with the final address ID (either provided or default)
             var orderToCreate = new OrderCreateDTO
             {
                 UserId = dto.UserId,
                 AddressId = finalAddressId,
-                Items = dto.Items
+                Items = dto.Items,
+                AppliedCouponCodeId = dto.AppliedCouponCodeId,
+                DiscountAmount = dto.DiscountAmount
             };
 
-            var order = OrderMapper.FromCreateDto(orderToCreate, totalAmount);
+            var order = OrderMapper.FromCreateDto(orderToCreate, finalTotal);
             _db.Orders.Add(order);
             await _db.SaveChangesAsync(ct);
 
@@ -163,7 +168,7 @@ public class OrderService : IOrderService
         }
     }
 
-    public async Task<bool> UpdateStatusAsync(int id, OrderUpdateDTO dto, CancellationToken ct)
+    public async Task<bool> UpdateStatusAsync(int id, OrderUpdateDTO dto, CancellationToken ct, bool adminOverride = false)
     {
         var order = await _db.Orders
             .FirstOrDefaultAsync(o => o.Id == id && o.IsActive, ct);
@@ -174,30 +179,38 @@ public class OrderService : IOrderService
             return false;
         }
 
-        // Validate status transition
-        if (!IsValidStatusTransition(order.Status, dto.Status))
+        // Skip validation checks if admin override is enabled
+        if (!adminOverride)
         {
-            _logger.LogWarning("Invalid status transition from {FromStatus} to {ToStatus} for order {OrderId}",
-                order.Status, dto.Status, id);
-            throw new InvalidOperationException(
-                $"Invalid status transition from '{order.Status}' to '{dto.Status}'");
-        }
+            // Validate status transition
+            if (!IsValidStatusTransition(order.Status, dto.Status))
+            {
+                _logger.LogWarning("Invalid status transition from {FromStatus} to {ToStatus} for order {OrderId}",
+                    order.Status, dto.Status, id);
+                throw new InvalidOperationException(
+                    $"Invalid status transition from '{order.Status}' to '{dto.Status}'");
+            }
 
-        // Only allow updates for non-completed/cancelled orders
-        if (order.Status == OrderStatus.Delivered ||
-            order.Status == OrderStatus.Cancelled)
+            // Only allow updates for non-completed/cancelled orders
+            if (order.Status == OrderStatus.Delivered ||
+                order.Status == OrderStatus.Cancelled)
+            {
+                _logger.LogWarning("Cannot update order {OrderId} with status {Status}", id, order.Status);
+                throw new InvalidOperationException(
+                    $"Cannot update order with status '{order.Status}'");
+            }
+        }
+        else
         {
-            _logger.LogWarning("Cannot update order {OrderId} with status {Status}", id, order.Status);
-            throw new InvalidOperationException(
-                $"Cannot update order with status '{order.Status}'");
+            _logger.LogInformation("Admin override enabled for order {OrderId} status update", id);
         }
 
         var oldStatus = order.Status;
         OrderMapper.ApplyUpdate(order, dto);
         await _db.SaveChangesAsync(ct);
 
-        _logger.LogInformation("Order {OrderId} status updated from {FromStatus} to {ToStatus}",
-            id, oldStatus, dto.Status);
+        _logger.LogInformation("Order {OrderId} status updated from {FromStatus} to {ToStatus}{AdminOverride}",
+            id, oldStatus, dto.Status, adminOverride ? " (Admin Override)" : "");
         return true;
     }
 
@@ -281,7 +294,7 @@ public class OrderService : IOrderService
         return orders.Sum();
     }
 
-    public async Task<bool> UpdateOrderAddressAsync(int orderId, int addressId, CancellationToken ct)
+    public async Task<bool> UpdateOrderAddressAsync(int orderId, int addressId, CancellationToken ct, bool adminOverride = false)
     {
         var order = await _db.Orders
             .FirstOrDefaultAsync(o => o.Id == orderId && o.IsActive, ct);
@@ -292,8 +305,8 @@ public class OrderService : IOrderService
             return false;
         }
 
-        // Only allow address updates for Pending or Processing orders
-        if (order.Status != OrderStatus.Pending && order.Status != OrderStatus.Processing)
+        // Only allow address updates for Pending or Processing orders (unless admin override)
+        if (!adminOverride && order.Status != OrderStatus.Pending && order.Status != OrderStatus.Processing)
         {
             _logger.LogWarning("Cannot update address for order {OrderId} with status {Status}", orderId, order.Status);
             throw new InvalidOperationException(
@@ -317,6 +330,26 @@ public class OrderService : IOrderService
 
         _logger.LogInformation("Order {OrderId} address updated from {OldAddressId} to {NewAddressId}",
             orderId, oldAddressId, addressId);
+        return true;
+    }
+
+    public async Task<bool> SoftDeleteAsync(int id, CancellationToken ct)
+    {
+        var order = await _db.Orders
+            .FirstOrDefaultAsync(o => o.Id == id && o.IsActive, ct);
+
+        if (order == null)
+        {
+            _logger.LogWarning("Order {OrderId} not found or already inactive", id);
+            return false;
+        }
+
+        order.IsActive = false;
+        order.Updated = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync(ct);
+
+        _logger.LogInformation("Order {OrderId} soft deleted", id);
         return true;
     }
 }

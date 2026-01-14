@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -8,17 +9,8 @@ using System.Threading.Tasks;
 
 namespace DataAccessLayer.Models
 {
-    public class User : BaseEntity
+    public class User : IdentityUser<int>
     {
-        [Required]
-        [MaxLength(255)]
-        public required string Username { get; set; }
-
-        [Required]
-        [MaxLength(255)]
-        [EmailAddress]
-        public required string Email { get; set; }
-
         [MaxLength(255)]
         public string? FirstName { get; set; }
 
@@ -28,5 +20,25 @@ namespace DataAccessLayer.Models
         // Navigation properties
         public virtual ICollection<Address> Addresses { get; set; } = [];
         public virtual ICollection<Order> Orders { get; set; } = [];
+
+        public bool IsActive { get; set; } = true;
+
+        public DateTime Created { get; set; } = DateTime.UtcNow;
+
+        public DateTime Updated { get; set; }
+
+        [NotMapped]
+        public string Username
+        {
+            get => UserName ?? string.Empty;
+            set => UserName = value;
+        }
+
+        [NotMapped]
+        public new string Email
+        {
+            get => base.Email ?? string.Empty;
+            set => base.Email = value;
+        }
     }
 }

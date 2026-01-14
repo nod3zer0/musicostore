@@ -112,7 +112,12 @@ namespace Tests.Services
             var address = await _dbContext.Addresses.FindAsync(id);
             Assert.NotNull(address);
             Assert.Equal("New St", address.Street);
+            Assert.Equal("100", address.HouseNumber);
+            Assert.Equal("NewCity", address.City);
+            Assert.Equal(11111, address.PostCode);
+            Assert.Equal("NewState", address.State);
             Assert.True(address.IsActive);
+            Assert.False(address.IsDefault); // No user, so should not be default
         }
 
         [Fact]
@@ -166,6 +171,13 @@ namespace Tests.Services
             var address = await _dbContext.Addresses.FindAsync(id);
             Assert.NotNull(address);
             Assert.True(address.IsDefault); // Should be automatically set to true
+            Assert.Equal("First St", address.Street);
+            Assert.Equal("1", address.HouseNumber);
+            Assert.Equal("FirstCity", address.City);
+            Assert.Equal(11111, address.PostCode);
+            Assert.Equal("FirstState", address.State);
+            Assert.Equal(user.Id, address.UserId);
+            Assert.True(address.IsActive);
         }
 
         [Fact]

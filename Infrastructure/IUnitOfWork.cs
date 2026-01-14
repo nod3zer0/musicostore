@@ -9,7 +9,7 @@ namespace Infrastructure
     {
         IRepository<Image> ImageRepository { get; }
 
-        void Commit();
+        Task Commit(CancellationToken ct = default);
         void Rollback();
     }
 }

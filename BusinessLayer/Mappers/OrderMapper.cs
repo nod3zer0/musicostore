@@ -36,6 +36,7 @@ public static class OrderMapper
             Id = order.Id,
             OrderDate = order.OrderDate,
             TotalAmount = order.TotalAmount,
+            DiscountAmount = order.DiscountAmount,
             Status = order.Status,
             UserId = order.UserId,
             UserEmail = order.User?.Email,
@@ -51,7 +52,7 @@ public static class OrderMapper
                     Quantity = oi.Quantity,
                     PriceAtPurchase = oi.PriceAtPurchase
                 })
-                .ToList() ?? new List<OrderItemDTO>(),
+                .ToList() ?? [],
             Created = order.Created,
             Updated = order.Updated,
             IsActive = order.IsActive
@@ -70,6 +71,8 @@ public static class OrderMapper
             Status = OrderStatus.Pending,
             UserId = dto.UserId,
             AddressId = dto.AddressId,
+            AppliedCouponCodeId = dto.AppliedCouponCodeId,
+            DiscountAmount = dto.DiscountAmount,
             Created = DateTime.UtcNow,
             IsActive = true
         };
