@@ -1,10 +1,7 @@
 services:
   musicostore-api:
     image: ${ACR_LOGIN_SERVER}/${ACR_REPO_API}:${IMAGE_TAG}
-    container_name: musicostore-api
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ASPNETCORE_HTTP_PORTS: "8080"
@@ -22,7 +19,7 @@ services:
       ConnectionStrings__SQLite: ${SQLITE_CONNECTION_API:-Data Source=/data/musicostore-api.db}
 
       Currency__Code: ${CURRENCY_CODE:-CZK}
-      Currency__Symbol: ${CURRENCY_SYMBOL:-Kè}
+      Currency__Symbol: ${CURRENCY_SYMBOL:-Kï¿½}
       Currency__Culture: ${CURRENCY_CULTURE:-cs-CZ}
 
       ApplyMigrationsOnStartup: ${APPLY_MIGRATIONS_ON_STARTUP:-true}
@@ -43,10 +40,7 @@ services:
   
   musicostore-web:
     image: ${ACR_LOGIN_SERVER}/${ACR_REPO_WEB}:${IMAGE_TAG}
-    container_name: musicostore-web
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ASPNETCORE_HTTP_PORTS: "8080"
@@ -64,7 +58,7 @@ services:
       ConnectionStrings__SQLite: ${SQLITE_CONNECTION_WEB:-Data Source=/data/musicostore-web.db}
 
       Currency__Code: ${CURRENCY_CODE:-CZK}
-      Currency__Symbol: ${CURRENCY_SYMBOL:-Kè}
+      Currency__Symbol: ${CURRENCY_SYMBOL:-Kï¿½}
       Currency__Culture: ${CURRENCY_CULTURE:-cs-CZ}
 
       ApplyMigrationsOnStartup: ${APPLY_MIGRATIONS_ON_STARTUP:-true}
@@ -77,14 +71,14 @@ services:
       SeedUsers__WebApiClient__UserName: ${SEED_WEBAPI_USERNAME:-webapi-client}
       SeedUsers__WebApiClient__Password: ${SEED_WEBAPI_PASSWORD:-REDACTED}
     ports:
-      - "${WEB_HOST_PORT:-8080}:8080"
+      - "${WEB_HOST_PORT:-80}:8080"
     volumes:
       - web-data:/data
     depends_on:
       - musicostore-api
       - graylog
 
-
+  # Graylog stack
   mongodb:
     image: mongo:6.0
     command: ["--bind_ip_all", "--wiredTigerCacheSizeGB", "0.3"]
