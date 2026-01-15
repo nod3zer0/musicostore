@@ -286,3 +286,17 @@ The project includes a comprehensive Playwright E2E test suite for browser-based
 
 - Guest checkout, registration, cart, coupon, search, navigation, and edge cases are covered.
 - See `Tests/PlaywrightTests/MusicoStoreE2ETests.spec.js` for all scenarios.
+
+## How to deploy
+- Add Tag to the branch on GitLab
+- Docker Image will be created and pushed to Azure Container Registery
+- Then on VM do the following:
+```
+cp .env.example .env
+```
+change enviroment variables
+```
+docker compose up -d
+```
+
+That's it.

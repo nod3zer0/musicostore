@@ -7,6 +7,7 @@ COPY MusicoStore.sln ./
 COPY WebAPI/MusicoStore.csproj WebAPI/
 COPY MusicoStore.Web/MusicoStore.Web.csproj MusicoStore.Web/
 
+COPY Common/Common.csproj Common/
 COPY DataAccessLayer/DataAccessLayer.csproj DataAccessLayer/
 COPY DAL.SQLite.Migrations/DAL.SQLite.Migrations.csproj DAL.SQLite.Migrations/
 COPY DAL.MSSQL.Migrations/DAL.MSSQL.Migrations.csproj DAL.MSSQL.Migrations/
