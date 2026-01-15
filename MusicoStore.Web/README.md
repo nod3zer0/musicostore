@@ -125,3 +125,18 @@ This MVC project integrates with the existing MusicoStore solution:
 - The application does not include authorization/role-based access control
 - Email confirmation and two-factor authentication are not implemented
 - This project can run independently or alongside the WebAPI project (on different ports)
+
+
+## How to deploy
+- Add Tag to the branch on GitLab
+- Docker Image will be created and pushed to Azure Container Registery
+- Then on VM do the following:
+```
+cp .env.example .env
+```
+change enviroment variables
+```
+docker compose up -d
+```
+
+That's it.
