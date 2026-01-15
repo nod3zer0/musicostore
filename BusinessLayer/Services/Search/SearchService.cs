@@ -174,25 +174,9 @@ namespace BusinessLayer.Services.Search
             int maxResults,
             CancellationToken ct)
         {
-            var lowerTerm = term.ToLower();
-            return await _db.Products
-                .AsNoTracking()
-                .Where(p => p.IsActive)
-                .Where(p =>
-                    p.Name.ToLower().Contains(lowerTerm) ||
-                    (p.Description != null && p.Description.ToLower().Contains(lowerTerm)))
-                .OrderBy(p => p.Name)
-                .Take(maxResults)
-                .Select(p => new ProductSearchResultDTO
-                {
-                    Id = p.Id,
-                    Name = p.Name,
-                    Description = p.Description,
-                    Price = p.Price,
-                    ImageUrl = p.ImageUrl,
-                    ManufacturerName = p.Manufacturer != null ? p.Manufacturer.Name : ""
-                })
-                .ToListAsync(ct);
+            var pagination = new PaginationDTO { PageNumber = 1, PageSize = maxResults };
+            var result = await SearchProductsAsync(term, pagination, ct);
+            return result.Items;
         }
 
         private async Task<List<CategorySearchResultDTO>> SearchCategoriesInternalAsync(
@@ -200,23 +184,9 @@ namespace BusinessLayer.Services.Search
             int maxResults,
             CancellationToken ct)
         {
-            var filter = new CategoryFilterDTO
-            {
-                SearchTerm = term,
-                OnlyActive = true
-            };
-
-            return await CategoryQueryBuilder.BuildQuery(_db.Categories, filter)
-                .OrderBy(c => c.Name)
-                .Take(maxResults)
-                .Select(c => new CategorySearchResultDTO
-                {
-                    Id = c.Id,
-                    Name = c.Name,
-                    Description = c.Description,
-                    ProductCount = _db.ProductCategories.Count(pc => pc.CategoryID == c.Id && pc.IsActive)
-                })
-                .ToListAsync(ct);
+            var pagination = new PaginationDTO { PageNumber = 1, PageSize = maxResults };
+            var result = await SearchCategoriesAsync(term, pagination, ct);
+            return result.Items;
         }
 
         private async Task<List<ManufacturerSearchResultDTO>> SearchManufacturersInternalAsync(
@@ -224,24 +194,9 @@ namespace BusinessLayer.Services.Search
             int maxResults,
             CancellationToken ct)
         {
-            var filter = new ManufacturerFilterDTO
-            {
-                SearchTerm = term,
-                OnlyActive = true
-            };
-
-            return await ManufacturerQueryBuilder.BuildQuery(_db.Manufacturers, filter)
-                .OrderBy(m => m.Name)
-                .Take(maxResults)
-                .Select(m => new ManufacturerSearchResultDTO
-                {
-                    Id = m.Id,
-                    Name = m.Name,
-                    Description = m.Description,
-                    Country = m.Country,
-                    ProductCount = _db.Products.Count(p => p.ManufacturerId == m.Id && p.IsActive)
-                })
-                .ToListAsync(ct);
+            var pagination = new PaginationDTO { PageNumber = 1, PageSize = maxResults };
+            var result = await SearchManufacturersAsync(term, pagination, ct);
+            return result.Items;
         }
     }
 }
