@@ -1,7 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using BusinessLayer.Services.Address;
-using BusinessLayer.DTOs.Address;
+using MusicoStore.Web.ViewModels;
+using MusicoStore.Web.Mappers;
 
 namespace MusicoStore.Web.Areas.Admin.Controllers
 {
@@ -26,14 +27,15 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             try
             {
                 var addresses = await _addressService.GetAllAsync(includeInactive, ct);
+                var viewModels = addresses.Select(AddressViewModelMapper.ToViewModel).ToList();
                 ViewBag.IncludeInactive = includeInactive;
-                return View(addresses);
+                return View(viewModels);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading addresses");
                 TempData["ErrorMessage"] = "Failed to load addresses";
-                return View(new List<AddressDTO>());
+                return View(new List<AddressViewModel>());
             }
         }
 
@@ -49,7 +51,8 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
-                return View(address);
+                var viewModel = AddressViewModelMapper.ToViewModel(address);
+                return View(viewModel);
             }
             catch (Exception ex)
             {
@@ -62,21 +65,22 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
         // GET: Admin/AddressManagement/Create
         public IActionResult Create()
         {
-            return View(new AddressCreateDTO());
+            return View(new AddressCreateViewModel());
         }
 
         // POST: Admin/AddressManagement/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(AddressCreateDTO dto, CancellationToken ct = default)
+        public async Task<IActionResult> Create(AddressCreateViewModel viewModel, CancellationToken ct = default)
         {
             if (!ModelState.IsValid)
             {
-                return View(dto);
+                return View(viewModel);
             }
 
             try
             {
+                var dto = AddressViewModelMapper.ToCreateDTO(viewModel);
                 var id = await _addressService.CreateAsync(dto, ct);
                 _logger.LogInformation("Admin created address {AddressId}", id);
                 TempData["SuccessMessage"] = "Address created successfully";
@@ -86,13 +90,13 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             {
                 _logger.LogWarning(ex, "Validation error creating address");
                 ModelState.AddModelError("", ex.Message);
-                return View(dto);
+                return View(viewModel);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating address");
                 TempData["ErrorMessage"] = "Failed to create address";
-                return View(dto);
+                return View(viewModel);
             }
         }
 
@@ -108,18 +112,9 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
-                // Convert to UpdateDTO
-                var updateDto = new AddressUpdateDTO
-                {
-                    Street = address.Street,
-                    HouseNumber = address.HouseNumber,
-                    City = address.City,
-                    PostCode = address.PostCode,
-                    State = address.State
-                };
-
+                var viewModel = AddressViewModelMapper.ToUpdateViewModel(address);
                 ViewBag.AddressId = id;
-                return View(updateDto);
+                return View(viewModel);
             }
             catch (Exception ex)
             {
@@ -132,16 +127,17 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
         // POST: Admin/AddressManagement/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, AddressUpdateDTO dto, CancellationToken ct = default)
+        public async Task<IActionResult> Edit(int id, AddressUpdateViewModel viewModel, CancellationToken ct = default)
         {
             if (!ModelState.IsValid)
             {
                 ViewBag.AddressId = id;
-                return View(dto);
+                return View(viewModel);
             }
 
             try
             {
+                var dto = AddressViewModelMapper.ToUpdateDTO(viewModel);
                 await _addressService.UpdateAsync(id, dto, ct);
                 _logger.LogInformation("Admin updated address {AddressId}", id);
                 TempData["SuccessMessage"] = "Address updated successfully";
@@ -152,7 +148,7 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                 _logger.LogWarning(ex, "Validation error updating address {AddressId}", id);
                 ModelState.AddModelError("", ex.Message);
                 ViewBag.AddressId = id;
-                return View(dto);
+                return View(viewModel);
             }
             catch (Exception ex)
             {
@@ -174,7 +170,8 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
-                return View(address);
+                var viewModel = AddressViewModelMapper.ToViewModel(address);
+                return View(viewModel);
             }
             catch (Exception ex)
             {
