@@ -1,4 +1,5 @@
 using BusinessLayer;
+using Common.Middleware;
 using DataAccessLayer.Data;
 using DataAccessLayer.Models;
 using DataAccessLayer.Seeding;
@@ -182,7 +183,7 @@ app.UseStaticFiles(new StaticFileOptions
 // Enable CORS
 app.UseCors();
 
-app.UseMiddleware<Infrastructure.Middleware.RequestLoggingMiddleware>();
+app.UseRequestLogging("API");
 app.UseMiddleware<ResponseFormatMiddleware>();
 app.UseMiddleware<TokenAuthenticationMiddleware>();
 

@@ -1,5 +1,6 @@
 using BusinessLayer.Constants;
 using BusinessLayer.DTOs.Category;
+using BusinessLayer.DTOs.Search;
 using BusinessLayer.Mappers;
 using DataAccessLayer.Data;
 using Microsoft.EntityFrameworkCore;
@@ -68,6 +69,39 @@ namespace BusinessLayer.Services.Category
                     _logger.LogInformation("Cached {Count} active categories for {CacheKey}", items.Count, cacheKey);
                     return (IReadOnlyList<CategoryDTO>)items;
                 }) ?? new List<CategoryDTO>();
+        }
+
+        public async Task<PagedResultDTO<CategoryDTO>> GetPaginatedAsync(
+            bool onlyActive,
+            PaginationDTO pagination,
+            CancellationToken ct)
+        {
+            // Build base query with optional active filter
+            var baseQuery = _db.Categories.AsNoTracking();
+
+            if (onlyActive)
+            {
+                baseQuery = baseQuery.Where(c => c.IsActive);
+            }
+
+            // Get total count before pagination
+            var totalCount = await baseQuery.CountAsync(ct);
+
+            // Apply ordering and pagination at database level
+            var items = await baseQuery
+                .OrderBy(c => c.Id)
+                .Skip(pagination.Skip)
+                .Take(pagination.PageSize)
+                .Select(c => CategoryMapper.ToDto(c))
+                .ToListAsync(ct);
+
+            return new PagedResultDTO<CategoryDTO>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNumber = pagination.PageNumber,
+                PageSize = pagination.PageSize
+            };
         }
 
         public async Task<IReadOnlyList<CategoryDetailDTO>> GetActiveParentCategoriesAsync(CancellationToken ct)

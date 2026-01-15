@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using BusinessLayer.DTOs.Common;
 using BusinessLayer.DTOs.Category;
+using BusinessLayer.DTOs.Search;
 using BusinessLayer.Services.Category;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -30,35 +31,38 @@ namespace MusicoStore.Web.Areas.Admin.Controllers
             int? pageSize = null,
             CancellationToken ct = default)
         {
-            if (page < 1) page = 1;
+            if (page < 1)
+            {
+                page = 1;
+            } 
+            
             var effectivePageSize = pageSize ?? PaginationDefaults.AdminPageSize;
-            if (effectivePageSize < 1) effectivePageSize = PaginationDefaults.AdminPageSize;
+
+            if (effectivePageSize < 1)
+            {
+                effectivePageSize = PaginationDefaults.AdminPageSize;
+            }
 
             try
             {
-                var items = onlyActive
-                    ? await _categoryService.GetAllActiveAsync(ct)
-                    : await _categoryService.GetAllAsync(ct);
+                // Use database-level pagination for efficiency
+                var pagination = new PaginationDTO
+                {
+                    PageNumber = page,
+                    PageSize = effectivePageSize
+                };
 
-                var totalCount = items.Count;
-                var totalPages = totalCount == 0 ? 0 : (int)Math.Ceiling(totalCount / (double)effectivePageSize);
-
-                if (totalPages > 0 && page > totalPages) page = totalPages;
-
-                var pageItems = items
-                    .Skip((page - 1) * effectivePageSize)
-                    .Take(effectivePageSize)
-                    .ToList();
+                var result = await _categoryService.GetPaginatedAsync(onlyActive, pagination, ct);
 
                 ViewBag.OnlyActive = onlyActive;
 
                 return View(new PaginatedResultDTO<CategoryDTO>
                 {
-                    Items = pageItems,
-                    Page = page,
-                    PageSize = effectivePageSize,
-                    TotalPages = totalPages,
-                    TotalCount = totalCount
+                    Items = result.Items,
+                    Page = result.PageNumber,
+                    PageSize = result.PageSize,
+                    TotalPages = result.TotalPages,
+                    TotalCount = result.TotalCount
                 });
             }
             catch (Exception ex)

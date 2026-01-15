@@ -1,5 +1,6 @@
 using BusinessLayer.Services.Address;
 using BusinessLayer.Services.Order;
+using Common.Middleware;
 using DataAccessLayer.Data;
 using DataAccessLayer.Models;
 using DataAccessLayer.Seeding;
@@ -143,7 +144,7 @@ if (!app.Environment.IsDevelopment())
 app.UseMiddleware<MusicoStore.Web.Middleware.ExceptionHandlingMiddleware>();
 
 app.UseStaticFiles();
-app.UseMiddleware<Infrastructure.Middleware.RequestLoggingMiddleware>();
+app.UseRequestLogging("MVC");
 app.UseRouting();
 
 app.UseSession();
