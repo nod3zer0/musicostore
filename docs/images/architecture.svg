@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#4a5568"/>
+    </marker>
+  </defs>
+  <rect width="900" height="620" fill="#ffffff"/>
+
+  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="bold" fill="#1a202c">MusicoStore — layered architecture</text>
+
+  <!-- Presentation layer -->
+  <rect x="40" y="60" width="820" height="120" rx="8" fill="#ebf8ff" stroke="#3182ce" stroke-width="2"/>
+  <text x="60" y="86" font-size="15" font-weight="bold" fill="#2b6cb0">Presentation</text>
+  <rect x="60" y="100" width="380" height="60" rx="6" fill="#ffffff" stroke="#63b3ed"/>
+  <text x="250" y="125" text-anchor="middle" font-size="14" font-weight="bold" fill="#2d3748">MusicoStore.Web (ASP.NET Core MVC)</text>
+  <text x="250" y="145" text-anchor="middle" font-size="12" fill="#4a5568">Identity auth · session cart · Admin area</text>
+  <rect x="460" y="100" width="380" height="60" rx="6" fill="#ffffff" stroke="#63b3ed"/>
+  <text x="650" y="125" text-anchor="middle" font-size="14" font-weight="bold" fill="#2d3748">WebAPI (REST + Swagger)</text>
+  <text x="650" y="145" text-anchor="middle" font-size="12" fill="#4a5568">token auth · response wrapper</text>
+
+  <!-- Business layer -->
+  <rect x="40" y="220" width="820" height="120" rx="8" fill="#f0fff4" stroke="#38a169" stroke-width="2"/>
+  <text x="60" y="246" font-size="15" font-weight="bold" fill="#276749">BusinessLayer</text>
+  <rect x="60" y="260" width="250" height="60" rx="6" fill="#ffffff" stroke="#68d391"/>
+  <text x="185" y="285" text-anchor="middle" font-size="13" font-weight="bold" fill="#2d3748">Services</text>
+  <text x="185" y="304" text-anchor="middle" font-size="11" fill="#4a5568">Products · Orders · GiftCards · Search …</text>
+  <rect x="330" y="260" width="250" height="60" rx="6" fill="#ffffff" stroke="#68d391"/>
+  <text x="455" y="285" text-anchor="middle" font-size="13" font-weight="bold" fill="#2d3748">DTOs + Mappers</text>
+  <text x="455" y="304" text-anchor="middle" font-size="11" fill="#4a5568">validation · entity ↔ DTO mapping</text>
+  <rect x="600" y="260" width="240" height="60" rx="6" fill="#ffffff" stroke="#68d391"/>
+  <text x="720" y="285" text-anchor="middle" font-size="13" font-weight="bold" fill="#2d3748">Facades · QueryObjects</text>
+  <text x="720" y="304" text-anchor="middle" font-size="11" fill="#4a5568">filtered/paginated queries</text>
+
+  <!-- Data access -->
+  <rect x="40" y="380" width="530" height="120" rx="8" fill="#fffaf0" stroke="#dd6b20" stroke-width="2"/>
+  <text x="60" y="406" font-size="15" font-weight="bold" fill="#9c4221">DataAccessLayer + Infrastructure</text>
+  <rect x="60" y="420" width="230" height="60" rx="6" fill="#ffffff" stroke="#f6ad55"/>
+  <text x="175" y="445" text-anchor="middle" font-size="13" font-weight="bold" fill="#2d3748">EF Core models + configs</text>
+  <text x="175" y="464" text-anchor="middle" font-size="11" fill="#4a5568">seeding (Bogus, fixed seed)</text>
+  <rect x="310" y="420" width="240" height="60" rx="6" fill="#ffffff" stroke="#f6ad55"/>
+  <text x="430" y="445" text-anchor="middle" font-size="13" font-weight="bold" fill="#2d3748">Unit of Work · repositories</text>
+  <text x="430" y="464" text-anchor="middle" font-size="11" fill="#4a5568">request-logging middleware</text>
+
+  <!-- Migrations -->
+  <rect x="590" y="380" width="270" height="120" rx="8" fill="#faf5ff" stroke="#805ad5" stroke-width="2"/>
+  <text x="610" y="406" font-size="15" font-weight="bold" fill="#553c9a">Migrations</text>
+  <rect x="610" y="420" width="230" height="30" rx="5" fill="#ffffff" stroke="#b794f4"/>
+  <text x="725" y="440" text-anchor="middle" font-size="12" fill="#2d3748">DAL.SQLite.Migrations</text>
+  <rect x="610" y="458" width="230" height="30" rx="5" fill="#ffffff" stroke="#b794f4"/>
+  <text x="725" y="478" text-anchor="middle" font-size="12" fill="#2d3748">DAL.MSSQL.Migrations</text>
+
+  <!-- Storage -->
+  <rect x="290" y="540" width="570" height="60" rx="8" fill="#edf2f7" stroke="#718096" stroke-width="2"/>
+  <text x="575" y="565" text-anchor="middle" font-size="13" font-weight="bold" fill="#2d3748">SQLite database (default; MSSQL migrations included)</text>
+  <text x="575" y="585" text-anchor="middle" font-size="11" fill="#4a5568">optional: Graylog + OpenSearch via docker-compose for centralized logs</text>
+
+  <line x1="250" y1="160" x2="250" y2="218" stroke="#4a5568" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="650" y1="160" x2="650" y2="218" stroke="#4a5568" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="450" y1="340" x2="450" y2="378" stroke="#4a5568" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="450" y1="500" x2="560" y2="538" stroke="#4a5568" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="725" y1="500" x2="640" y2="538" stroke="#4a5568" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <text x="52" y="565" font-size="11" fill="#718096">Tests: xUnit service tests</text>
+  <text x="52" y="583" font-size="11" fill="#718096">+ Playwright E2E</text>
+</svg>

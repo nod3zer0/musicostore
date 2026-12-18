@@ -12,7 +12,8 @@ using MusicoStore.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configure Graylog logging
+// Configure Graylog logging (opt-in; see the Graylog:Enabled setting)
+var graylogEnabled = builder.Configuration.GetValue("Graylog:Enabled", false);
 var graylogHost = builder.Configuration["Graylog:Host"] ?? "localhost";
 var graylogPort = builder.Configuration.GetValue<int>("Graylog:Port", 12201);
 
@@ -23,14 +24,18 @@ var gelfProto = builder.Configuration["Graylog:Protocol"]?.ToLower() == "tcp"
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 
-// Add Graylog GELF UDP logging provider
-builder.Logging.AddGelf(options =>
+// Add Graylog GELF logging provider only when explicitly enabled;
+// UDP sends to a closed port are dropped silently, so a disabled sink stays harmless.
+if (graylogEnabled)
 {
-    options.Host = builder.Configuration["Graylog:Host"] ?? "localhost";
-    options.Port = builder.Configuration.GetValue<int>("Graylog:Port", 12201);
-    options.Protocol = gelfProto;
-    options.LogSource = builder.Configuration["Graylog:Facility"];
-});
+    builder.Logging.AddGelf(options =>
+    {
+        options.Host = builder.Configuration["Graylog:Host"] ?? "localhost";
+        options.Port = builder.Configuration.GetValue<int>("Graylog:Port", 12201);
+        options.Protocol = gelfProto;
+        options.LogSource = builder.Configuration["Graylog:Facility"];
+    });
+}
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();

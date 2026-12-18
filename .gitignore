@@ -367,3 +367,7 @@ FodyWeavers.xsd
 *.db
 *.db-shm
 *.db-wal
+# Published static screenshots live in docs/images
+*.png.tmp
+playwright-report/
+test-results/

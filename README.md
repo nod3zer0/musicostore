@@ -1,288 +1,239 @@
 # MusicoStore
 
-MusicoStore is an e-commerce platform for selling music-related products such as microphones, DVDs, and instruments. The application provides a user-friendly interface for browsing, filtering, and purchasing products.
+MusicoStore is an e-commerce web application for music-related products
+(instruments, microphones, accessories), developed as a team project for the
+PV179 course at Masaryk University. It ships as two ASP.NET Core 8 front ends —
+a customer-facing MVC application and a token-protected REST API — sharing one
+layered business/data-access core.
+
+![Product catalog](docs/images/01-product-catalog.png)
 
 ## Features
 
-- Browse products with filtering by name, description, price, category, and manufacturer
-- **Unified search** across products, categories, and manufacturers with AJAX dropdown
-- **Pagination** for product listings
-- User authentication with ASP.NET Core Identity
-- **Shopping cart** with session management and gift card support
-- **Order management** with payment status tracking
-- Customers can view their order history after logging in
-- **Admin panel** for managing products, orders, manufacturers, gift cards, and users
-- **Gift card system** with coupon codes and validity dates
-- Database seeded with realistic data using Bogus
-- RESTful Web API for all CRUD operations
-- **Caching** for frequently accessed data (10-minute refresh)
-- **Audit logging** for product changes
-- Request logging with Graylog integration
-- Use-case and data model diagrams included in `Diagrams/`
+**Storefront (MVC)**
+- Product browsing with filtering by name, description, price range,
+  manufacturer, and category; server-side pagination
+- Unified search across products, categories, and manufacturers with a
+  debounced AJAX suggestion dropdown
+- Session-backed shopping cart with coupon/gift-card application and
+  multi-currency support (configurable, defaults to CZK)
+- Guest checkout and authenticated checkout, order history with payment-status
+  badges, address book management
+- Registration and login via ASP.NET Core Identity
 
-## Changes in Milestone 2
+**Admin panel (MVC `/Admin` area, role-protected)**
+- Product management with image upload
+- Order and address management with status updates
+- Manufacturer, category, and gift-card management (gift cards generate
+  single-use coupon codes with validity windows)
+- User management with password reset
+- Audit log viewer for product changes
 
-Since Milestone 1, we added:
-- Business layer services for all entities with DTOs and mappers
-- Full CRUD controllers in WebAPI with response wrapper
-- xUnit tests covering all services
-- Database audit logging
-- Graylog + OpenSearch logging infrastructure via Docker Compose
-- GitLab CI/CD pipeline
-- Transaction management and soft delete pattern across services
+**Web API**
+- REST endpoints for all entities (products, categories, manufacturers,
+  orders, order items, addresses, gift cards, coupon codes, users, audit logs)
+- Swagger UI in development, static bearer-token authentication
+- Uniform JSON response wrapper
 
-## Changes in Milestone 3
+**Cross-cutting**
+- Category data cached in memory (10-minute refresh)
+- Audit logging of product changes persisted to the database
+- Request-logging middleware plus optional Graylog (GELF) shipping
+- Demo data generated with [Bogus](https://github.com/bchavez/Bogus) using a
+  fixed random seed, so every fresh database contains the same realistic
+  fixtures (no real customer data)
 
-Since Milestone 2, we added:
+## Architecture
 
-### Admin Panel (MVC)
-- **Product Management**: Full CRUD operations for products with image upload
-- **Order Management**: View and update order status, manage addresses
-- **Manufacturer Management**: Create, edit, and manage manufacturers
-- **Gift Card Management**: Create gift cards with multiple coupon codes
-- **User Management**: Reset user passwords
-- **Audit Log Viewer**: View product edit history
+The solution follows a layered architecture; both front ends depend on the same
+business layer rather than on each other.
 
-### Search Feature
-- **Unified Search**: Search across Products, Categories, and Manufacturers simultaneously
-- **AJAX Dropdown**: Real-time search results as you type (Alza-style)
-- **Debounced Input**: Optimized to minimize server requests
-- **Quick Results**: Top 5 results per entity type with instant navigation
+![Architecture diagram](docs/images/architecture.svg)
 
-### Gift Card System
-- **Admin Creation**: Create gift cards with custom discount amounts
-- **Coupon Codes**: Auto-generate unique coupon codes (configurable quantity)
-- **Validity Dates**: Set start and end dates for gift card validity
-- **Single Use**: Each coupon code can only be used once
-- **Order Tracking**: Track which order used each coupon code
-- **Shopping Cart Integration**: Apply gift cards in cart with discount display
+| Project | Role |
+| --- | --- |
+| `MusicoStore.Web` | ASP.NET Core MVC storefront + admin area (Identity, session cart) |
+| `WebAPI` | REST API with Swagger and bearer-token auth |
+| `BusinessLayer` | Services, DTOs, mappers, facades, query objects |
+| `DataAccessLayer` | EF Core entities, configurations, seeding |
+| `Infrastructure` | Unit of Work, repositories, request-logging middleware |
+| `DAL.SQLite.Migrations` / `DAL.MSSQL.Migrations` | EF Core migrations for SQLite (default) and MSSQL |
+| `Tests` | xUnit service tests and Playwright E2E suite |
+| `Diagrams` | Entity-relationship and use-case diagrams |
 
-### Additional Features
-- **Pagination**: Product lists with configurable page sizes
-- **Many-to-Many Categories**: Products can belong to multiple categories
-- **Primary Category**: Each product has a designated primary category
-- **Payment Status**: Users can view order history with payment status badges
-- **Performance Caching**: Category data cached for 10 minutes
-- **Optimized Queries**: Reduced redundant database calls
+Additional diagrams: [ERD](Diagrams/ERD.png) · [Use-case diagram](Diagrams/UCD.png).
 
-### MVC Application
-- Separate MVC application with ASP.NET Core Identity
-- Direct Business Layer integration (no API calls)
-- User authentication and authorization
-- Shopping cart with session management
-- Order checkout and history
-- Responsive UI with Bootstrap 5
-
-## Getting Started
+## Getting started
 
 ### Prerequisites
 
-- .NET 8 SDK or newer
-- SQLite
-- Git
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- Git (SQLite is used through EF Core; no database server install needed)
 
-### Setup
+### Run the MVC application (storefront + admin)
 
-1. Clone the repository:
-	```bash
-	git clone https://git.example.com/OWNER/REPO.git
-	```
-2. Navigate to the project folder:
-	```bash
-	cd pv179-musicostore
-	```
+```bash
+dotnet run --project MusicoStore.Web
+```
 
-#### Running the WebAPI:
-3. Build and run the WebAPI:
-	```bash
-	dotnet run --project WebAPI/MusicoStore.csproj
-	```
-4. The API will be available at `http://localhost:5000`
-5. Swagger UI: `http://localhost:5000/swagger`
+The app listens on `http://localhost:5085` (see
+`MusicoStore.Web/Properties/launchSettings.json`). On first start it applies
+migrations and seeds demo data automatically
+(`ApplyMigrationsOnStartup: true`).
 
-#### Running the MVC Application:
-3. Build and run the MVC app:
-	```bash
-	dotnet run --project MusicoStore.Web/MusicoStore.Web.csproj
-	```
-4. The web app will be available at `http://localhost:5001`
-5. Default admin credentials:
-   - **Email**: admin@musicostore.com
-   - **Password**: REDACTED
+### Run the Web API
 
-#### Admin Panel Access:
-- Navigate to: `http://localhost:5001/Admin`
-- Login with admin credentials above
-- Available admin features:
-  - Product Management
-  - Order Management
-  - Manufacturer Management
-  - Gift Card Management
-  - User Management
-  - Audit Log Viewer
+```bash
+dotnet run --project WebAPI
+```
 
-### Database
+Swagger UI: `http://localhost:5220/swagger` in development. All non-public
+endpoints require `Authorization: Bearer <token>` where `<token>` matches
+`ApiKeyAuth:ValidToken` in configuration.
 
-- The database is set up and seeded automatically on first run
-- Using SQLite for both WebAPI and MVC (separate databases)
-- Configuration files:
-  - WebAPI: `WebAPI/appsettings.json`, `WebAPI/appsettings.Development.json`
-  - MVC: `MusicoStore.Web/appsettings.json`, `MusicoStore.Web/appsettings.Development.json`
-- Seed data includes:
-  - Products with realistic names and prices
-  - Categories with hierarchical structure
-  - Manufacturers
-  - Admin and test users
-  - Sample orders
+### Development-only seeded accounts
 
-## Project Structure
+> **These credentials exist only so a fresh checkout runs out of the box.**
+> They are not secrets and must never be used outside local development. For
+> anything exposed beyond `localhost`, override them before the first start.
 
-- `WebAPI/` - REST API with Swagger documentation
-- `MusicoStore.Web/` - MVC web application with admin panel
-- `BusinessLayer/` - Business logic, services, DTOs, mappers, and facades
-- `DataAccessLayer/` - EF Core models, configurations, and seeding
-- `DAL.SQLite.Migrations/` - SQLite database migrations
-- `DAL.MSSQL.Migrations/` - MSSQL database migrations (alternative)
-- `Infrastructure/` - Unit of Work, repository pattern, and middleware
-- `Tests/` - xUnit test suites with mocking
-- `Diagrams/` - ERD and use-case diagrams
+| Account | Purpose | Default (dev only) |
+| --- | --- | --- |
+| `admin` | Admin panel access | `admin@musicostore.local` / `Dev-Only-Admin-123` |
+| `webapi-client` | Identity behind the API token | `webapi-client@musicostore.local` / `Dev-Only-Client-123` |
 
-### Key Components
+The API bearer token is set by `ApiKeyAuth:ValidToken` (development default:
+`dev-only-api-token`).
 
-#### Admin Controllers (MVC)
-- `ProductManagementController` - CRUD for products with image upload
-- `OrderManagementController` - Order status management
-- `ManufacturerManagementController` - Manufacturer CRUD
-- `GiftCardController` - Gift card and coupon code management
-- `UserManagementController` - Password reset functionality
-- `AuditLogController` - Product edit history viewer
+All of these values are plain configuration and can be overridden with
+environment variables, e.g.:
 
-#### Services (Business Layer)
-- `ProductService` - Product management with audit logging
-- `OrderService` - Order processing and status updates
-- `SearchService` - Unified search across entities
-- `GiftCardService` - Gift card creation and validation
-- `CouponCodeService` - Coupon code validation and usage tracking
-- `CategoryService` - Category management with caching
-- `CartService` - Shopping cart session management (MVC only)
+```bash
+export SeedUsers__Admin__Password='choose-a-strong-password'
+export SeedUsers__Admin__Email='ops@example.com'
+export ApiKeyAuth__ValidToken='choose-a-long-random-token'
+export ConnectionStrings__SQLite='Data Source=/var/data/musicostore.db'
+```
 
-## Technical Overview
+Omitting a `SeedUsers` value skips seeding that account (a warning is logged).
 
-- Data model:
-    ![Entity Relationship Diagram](Diagrams/ERD.png)
+### Demo product images
 
-- Use-case model:
-    ![Use Case Diagram](Diagrams/UCD.png)
+The seeded products ship with locally generated placeholder images under
+`MusicoStore.Web/wwwroot/files/` so the UI is fully browsable without any
+external assets. Uploading a product image in the admin panel stores files in
+the same folder.
 
-- The application uses layered architecture (WebAPI, BusinessLayer, DataAccessLayer).
-- Authentication and logging are handled via custom middleware.
-- Each team member contributed a database entity, seeded data, and CRUD endpoints.
+### Optional: centralized logging (Graylog + OpenSearch)
 
-## Team & Contribution
+Request logging always goes to the console. Shipping logs to Graylog is
+opt-in: set `Graylog:Enabled` to `true` (or
+`Graylog__Enabled=true`) and run the bundled compose stack:
 
-- Work is divided between Team Lead and members.
-- Each member created an entity, seeded data, and implemented CRUD endpoints.
-- All changes are committed to feature branches, merged via merge requests, and approved by at least one team member.
-- Merge requests for Milestone 1 are merged into the `milestone-1` branch, then into `master` after teacher approval.
-- For Milestone 2, added business layer services, comprehensive tests, and logging infrastructure.
+```bash
+cp .env.example .env    # fill in your own local passwords
+docker compose up -d
+```
 
-## Docker environment (Graylog + OpenSearch)
+Then create a GELF UDP input in the Graylog UI at `http://localhost:9000`
+(System → Inputs). The `.env.example` file documents each variable; all values
+are placeholders for local use.
 
-To enable centralized logging and auditing, the project includes a `docker-compose.yml`
-file located in the `/docker` folder.
+## Testing
 
-### Services included
-- **MongoDB** – configuration database for Graylog
-- **OpenSearch** – log storage backend
-- **Graylog** – log management UI
+### Service tests (xUnit + Moq + EF Core InMemory)
 
-### Starting the environment
-`cp .env.example .env`
+```bash
+dotnet test Tests
+```
 
-Then you need to set up enviroment variables. OpenSearch password, Graylog Sha Password and Password sercret.
+The suite covers all business-layer services: products, orders, order items,
+addresses, categories, manufacturers, gift cards, coupon codes, search, users,
+images, and audit logs, including soft-delete and transaction behaviour.
 
+Continuous integration runs on GitHub Actions
+(`.github/workflows/dotnet.yml`): restore, build, and test on .NET 8 for every
+push and pull request.
 
-Pinky promise you are not a hacker, then with password REDACTED, you can do this to get GRAYLOG_PASSWORD_SHA:
+### Playwright E2E tests
 
-Linux:
-`echo -n REDACTED | sha256sum`
+`Tests/PlaywrightTests` contains browser tests for the main user flows: guest
+checkout, registration validation, cart updates, coupon application, search,
+and navigation.
 
-And it will give you something like this: `240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9`
+```bash
+cd Tests/PlaywrightTests
+npm install
+npx playwright install --with-deps chromium   # first run only
+npx playwright test MusicoStoreE2ETests.spec.js
+```
 
-You can than copy this value into the .env file.
+Outside CI, Playwright starts the MVC application itself (webServer config in
+`playwright.config.js`, base URL `http://localhost:5085`). The suite targets
+Chromium and Firefox; use `--headed` to watch it run or `--grep "Guest
+Checkout"` for a single scenario. The HTML report is written to
+`playwright-report/index.html`.
 
-For GRAYLOG_PASSWORD_SECRET you can just do something like this:
-`dotnetIsGreat123LetsGo`
+E2E tests use throwaway guest data generated at runtime; they do not touch any
+external service.
 
-OpenSearch password can be almost anything, but has to follow some rules, capital, digit etc.
-It can look something like this if you get everyhing right: `secretForOpenSearch1*`
+## Screenshots
 
-Then just do this:
+![Product details](docs/images/02-product-details.png)
+![Shopping cart with gift card input](docs/images/03-shopping-cart.png)
+![Admin product management](docs/images/04-admin-products.png)
 
-`cd docker
-docker compose up -d`
+## Limitations
 
-Don't forget, that you need to set up inputs in Graylog in order to see logs and do some visualizations in dashboard, you can do that in System -> Inputs -> Select and Launch new input -> then Start the input.
+- **Educational project.** Built as a university course project; it is not
+  hardened for production use (no rate limiting, CSRF-hardening review, or
+  security audit).
+- **No real payments.** Orders track a payment status, but no payment gateway
+  is integrated.
+- **Static API token.** The WebAPI uses a single shared bearer token; per-user
+  tokens/OAuth are not implemented.
+- **In-memory session cart.** Cart contents live in the session store and are
+  lost on restart.
+- **Single-node caching.** Category caching uses `IMemoryCache`; there is no
+  distributed cache.
+- **SQLite-first.** MSSQL migrations exist but the MSSQL provider path is not
+  exercised in CI.
+- **Seed users are plaintext configuration values** (see above) — convenient
+  for development, not a production identity story.
 
-You can open Graylog UI by going to the address `localhost:9000`
+## Authors & contribution
 
-Then for example, if you would have used the values I wrote above (which you surely didn't because it would be bad in production!) you can login by typing `username: admin` and `password: REDACTED`
+Built by a three-person team:
 
-Then you can configure inputs in Graylog, relax and watch your logs. If you want you can even create nice dashboards.
+| Author | GitHub |
+| --- | --- |
+| Filip Karásek | — |
+| Ondřej Kříž | — |
+| René Češka | [@nod3zer0](https://github.com/nod3zer0) |
 
-![Create Gelft UDP input, in System - Inputs](image.png)
-Create Gelft UDP input, in System - Inputs
+Work was split by entity/feature and reviewed through merge requests.
 
+René Češka's contributions include:
 
-![Set-up/Run the input](image-1.png)
-Set-up/Run the input
+- **Order & address flows end to end**: order-item service, MVC order and
+  address pages (create, edit, history, details), admin order/address
+  management views, and checkout support for unauthenticated (guest) users.
+- **Gift card & coupon system**: gift-card and coupon-code services, DTOs and
+  mappers, admin gift-card UI, coupon application in the cart (including the
+  order-total discount fix), and matching WebAPI controllers for gift cards and
+  coupon codes.
+- **MVC ↔ API parity**: ported MVC-only features to the WebAPI and kept
+  behaviour consistent between the two front ends.
+- **Currency configuration**: configurable currency settings and formatting
+  used across cart and order views.
+- **Testing**: service tests for order, address, gift-card, coupon-code, and
+  search services, and the Playwright E2E suite covering guest checkout,
+  registration, cart, coupons, and search.
 
-![Logs stream](image-2.png)
-Logs stream
+## License
 
-## Playwright E2E Testing
-
-The project includes a comprehensive Playwright E2E test suite for browser-based testing of all major user flows (guest checkout, registration, cart, coupon, search, etc).
-
-### Running E2E Tests Locally
-
-1. **Install Node.js** (18+ recommended)
-2. **Install dependencies**:
-   ```bash
-   cd Tests/PlaywrightTests
-   npm install
-   npx playwright install --with-deps
-   ```
-3. **Start the MVC app** (in a separate terminal):
-   ```bash
-   dotnet run --project MusicoStore.Web/MusicoStore.Web.csproj
-   ```
-4. **Run the E2E tests**:
-   ```bash
-   npx playwright test MusicoStoreE2ETests.spec.js --reporter=html
-   ```
-5. **View the HTML report**:
-   Open `playwright-report/index.html` in your browser.
-
-#### Useful Playwright Commands
-
-- Run in headed mode: `npx playwright test --headed`
-- Run specific test: `npx playwright test --grep "Guest Checkout"`
-- Debug mode: `npx playwright test --debug`
-
-### CI Integration
-
-- Playwright E2E tests run automatically in GitLab CI using the official Playwright Docker image.
-- See `.gitlab-ci.yml` for the `playwright_e2e` job definition.
-- Results are available as pipeline artifacts.
-
-### Troubleshooting
-
-- **App Not Running**: Start the MVC app before running tests.
-- **Port in Use**: Stop the process using the port or update the test config.
-- **Slow Tests**: Adjust timeouts in `playwright.config.js` if needed.
-
-### Test Coverage
-
-- Guest checkout, registration, cart, coupon, search, navigation, and edge cases are covered.
-- See `Tests/PlaywrightTests/MusicoStoreE2ETests.spec.js` for all scenarios.
+This project is licensed under the [GNU AGPL-3.0](LICENSE) (AGPL-3.0-only).
+All team contributors have agreed to the license and to publishing the project
+publicly. Third-party components keep their own licenses — see
+[NOTICE.md](NOTICE.md) for the vendored Bootstrap/jQuery libraries and NuGet
+packages used.
