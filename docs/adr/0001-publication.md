@@ -79,3 +79,10 @@ required action:
   documented as opt-in.
 - Publishing to GitHub (repository creation, push) is performed by the owner
   after final review; this repository retains full sanitized history.
+
+## Verification
+
+- `dotnet build MusicoStore.sln -c Release` completed with zero warnings and zero errors.
+- `dotnet test Tests` passed all 164 service tests.
+- `CI= npx playwright test MusicoStoreE2ETests.spec.js --workers=1` passed all 40 tests across Chromium and Firefox in 35 seconds. The local server command now resolves the MVC project independently of the caller’s working directory, and the E2E npm lockfile is tracked.
+- MVC and WebAPI smoke checks passed against SQLite and deterministic local seed data; README screenshots were captured from those running applications.

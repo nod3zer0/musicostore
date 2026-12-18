@@ -26,11 +26,10 @@ module.exports = defineConfig({
     },
   ],
 
-  // WebServer config: only use locally, not in CI
-  // In CI, start the server separately via .gitlab-ci.yml
+  // Start the MVC app locally; CI starts it as a separate workflow service.
   ...(process.env.CI ? {} : {
     webServer: {
-      command: 'dotnet run --project MusicoStore.Web',
+      command: `dotnet run --project "${__dirname}/../../MusicoStore.Web"`,
       url: 'http://localhost:5085',
       reuseExistingServer: true,
       timeout: 120000,
